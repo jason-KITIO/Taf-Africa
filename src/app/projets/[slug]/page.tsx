@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { SHARE_IMAGE } from "@/lib/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteFrame } from "@/components/site-frame";
@@ -16,6 +18,24 @@ import {
 import { formatDate, formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const project = getProjectById(slug);
+  if (!project || project.status === "hidden") return { title: "Projet introuvable", robots: { index: false } };
+  const free = Math.max(0, project.maxQuotes - project.quotesCount);
+  const budget = `${formatMoney(project.budgetMin, project.currency)} à ${formatMoney(project.budgetMax, project.currency)}`;
+  const summary = project.description.length > 140 ? `${project.description.slice(0, 137).trimEnd()}…` : project.description;
+  const description = `${budget}, livraison en ${project.deadlineDays} jours. ${free ? `${free} place${free > 1 ? "s" : ""} d'offre libre${free > 1 ? "s" : ""}.` : "Complet."} ${summary}`;
+  return {
+    title: project.title,
+    description,
+    alternates: { canonical: `/projets/${project.slug}` },
+    robots: project.status === "open" ? undefined : { index: false, follow: true },
+    openGraph: { images: [SHARE_IMAGE], type: "article", title: project.title, description, url: `/projets/${project.slug}`, publishedTime: project.publishedAt },
+    twitter: { card: "summary_large_image", title: project.title, description, images: [SHARE_IMAGE] },
+  };
+}
 
 export default async function ProjectDetailPage({
   params,

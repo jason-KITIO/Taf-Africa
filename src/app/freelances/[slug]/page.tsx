@@ -1,9 +1,28 @@
+import type { Metadata } from "next";
+import { SHARE_IMAGE } from "@/lib/site";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteFrame } from "@/components/site-frame";
 import { Avatar, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui";
 import { getPortfolioFor, getPublicFreelances, getReviewsForFreelance, getStore } from "@/lib/demo-store";
 import { formatMoney } from "@/lib/format";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const profile = getPublicFreelances().find((item) => item.slug === slug);
+  if (!profile) return { title: "Profil introuvable", robots: { index: false } };
+  const name = getStore().users.find((item) => item.id === profile.userId)?.name ?? "Freelance";
+  const title = `${name}, ${profile.title} à ${profile.city}`;
+  const bio = profile.bio.length > 150 ? `${profile.bio.slice(0, 147).trimEnd()}…` : profile.bio;
+  const description = `${profile.skills.slice(0, 4).join(", ")}. ${bio}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `/freelances/${profile.slug}` },
+    openGraph: { images: [SHARE_IMAGE], type: "profile", title, description, url: `/freelances/${profile.slug}` },
+    twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE] },
+  };
+}
 
 export default async function FreelanceProfilePage({
   params,

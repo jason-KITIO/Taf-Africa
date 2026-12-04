@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { SHARE_IMAGE } from "@/lib/site";
 import Link from "next/link";
 import { SiteFrame } from "@/components/site-frame";
 import { Search } from "@/components/icons";
@@ -21,6 +23,27 @@ function href(params: { category?: string; q?: string; sort?: Sort }) {
   if (params.sort && params.sort !== "recent") search.set("sort", params.sort);
   const query = search.toString();
   return query ? `/projets?${query}` : "/projets";
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string; q?: string }>;
+}): Promise<Metadata> {
+  const { category, q } = await searchParams;
+  const name = getCategories().find((item) => item.slug === category)?.name;
+  const count = getPublicProjects().filter((project) => !name || project.categorySlug === category).length;
+  const title = name ? `Projets freelance en ${name.toLowerCase()}` : "Projets freelance ouverts";
+  const description = `${count} projet${count > 1 ? "s" : ""} publié${count > 1 ? "s" : ""} par des clients d'Afrique francophone${name ? ` en ${name.toLowerCase()}` : ""}. Budgets en FCFA, nombre d'offres limité par projet.`;
+  return {
+    title,
+    description,
+    // Une recherche libre ne s'indexe pas ; une catégorie, si.
+    alternates: { canonical: name ? `/projets?category=${category}` : "/projets" },
+    robots: q ? { index: false, follow: true } : undefined,
+    openGraph: { images: [SHARE_IMAGE], title, description, url: name ? `/projets?category=${category}` : "/projets" },
+    twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE] },
+  };
 }
 
 export default async function ProjetsPage({
