@@ -38,9 +38,9 @@ export const valueProps: {
   },
   {
     icon: Shield,
-    title: "Paiement local et sécurisé",
+    title: "Paiement direct, sans intermédiaire",
     description:
-      "Mobile Money (Orange, Wave, MTN, Moov) ou carte bancaire via Stripe. Les fonds sont sécurisés jusqu'à la validation de la livraison.",
+      "Le client règle le freelance directement, aux conditions fixées ensemble. Les crédits et abonnements se paient par Mobile Money ou carte.",
   },
   {
     icon: Globe,
@@ -417,14 +417,14 @@ export const faqs: Faq[] = [
       "Une offre simple coûte 1 crédit et peut être envoyée sans limite. Une offre premium coûte 15 crédits et est limitée à 4 par mission. Dans les deux cas, l'envoi ouvre directement la messagerie et le client peut marquer l'offre comme étudiée.",
   },
   {
-    question: "Quels moyens de paiement acceptez-vous ?",
+    question: "Comment payer les crédits et abonnements ?",
     answer:
-      "Le Mobile Money (Orange Money, Wave, MTN MoMo, Moov Money) pour l'Afrique de l'Ouest et centrale, et la carte bancaire via Stripe pour les paiements internationaux.",
+      "Par Mobile Money (Orange Money, Wave, MTN MoMo, Moov Money) ou par carte bancaire via Stripe.",
   },
   {
     question: "Comment suis-je payé après une mission ?",
     answer:
-      "Le client règle la mission sur Taf Africa. Les fonds sont sécurisés puis libérés vers ton compte Mobile Money ou bancaire une fois la livraison validée.",
+      "Le client te règle directement, selon ce que vous avez convenu dans la messagerie : acompte, échéances, moyen de paiement. Taf Africa ne garde pas l'argent des missions.",
   },
   {
     question: "Puis-je travailler avec des clients à l'étranger ?",
@@ -442,9 +442,9 @@ export const footerNav = [
   {
     title: "Plateforme",
     links: [
-      { label: "Comment ça marche", href: "/#comment-ca-marche" },
+      { label: "Comment ça marche", href: "/#etapes" },
       { label: "Projets", href: "/projets" },
-      { label: "FAQ", href: "/#faq" },
+      { label: "FAQ", href: "/#questions" },
     ],
   },
   {
@@ -453,7 +453,7 @@ export const footerNav = [
       { label: "Devenir freelance", href: "/inscription?role=freelance" },
       { label: "Trouver des missions", href: "/projets" },
       { label: "Crédits & abonnements", href: "/abonnements" },
-      { label: "Aide et support", href: "/#faq" },
+      { label: "Aide et support", href: "/#questions" },
     ],
   },
   {
@@ -461,14 +461,14 @@ export const footerNav = [
     links: [
       { label: "Publier un besoin", href: "/projets/nouveau" },
       { label: "Trouver un talent", href: "/annuaire" },
-      { label: "Paiement sécurisé", href: "/cgu" },
-      { label: "Questions fréquentes", href: "/#faq" },
+      { label: "Comment payer", href: "/#questions" },
+      { label: "Questions fréquentes", href: "/#questions" },
     ],
   },
   {
     title: "Entreprise",
     links: [
-      { label: "Notre modèle", href: "/#comment-ca-marche" },
+      { label: "Notre modèle", href: "/#etapes" },
       { label: "CGU", href: "/cgu" },
       { label: "Confidentialité", href: "/confidentialite" },
       { label: "Mentions légales", href: "/mentions-legales" },

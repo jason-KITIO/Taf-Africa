@@ -1,0 +1,24 @@
+{
+  "palettes": [
+    "card-pastels",
+    "card-pastels",
+    "card-pastels"
+  ],
+  "types": [
+    "bricolage",
+    "host",
+    "outfit"
+  ],
+  "dealt": [
+    "bricolage",
+    "host",
+    "outfit"
+  ],
+  "moments": [
+    {
+      "id": "letters-assemble",
+      "at": "2026-12-04T09:13:30.718Z",
+      "seed": "5ac31006"
+    }
+  ]
+}

@@ -27,20 +27,20 @@ export default function FreelancesPage() {
                   <div className="flex items-start gap-3">
                     <Avatar name={user?.name ?? "Freelance"} className="size-12" />
                     <div className="min-w-0">
-                      <p className="font-bold text-ink">{user?.name ?? "Freelance"}</p>
+                      <p className="font-medium text-ink">{user?.name ?? "Freelance"}</p>
                       <p className="text-sm text-muted">{profile.title}</p>
                     </div>
                   </div>
                   <p className="mt-4 line-clamp-2 text-sm text-muted">{profile.bio}</p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {profile.skills.slice(0, 3).map((skill) => (
-                      <span key={skill} className="rounded-full bg-sand px-2.5 py-1 text-xs font-semibold text-ink-soft">
+                      <span key={skill} className="rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-ink-soft">
                         {skill}
                       </span>
                     ))}
                   </div>
                   <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
-                    <span className="tnum text-sm font-bold text-ink">
+                    <span className="tnum text-sm font-medium text-ink">
                       {formatMoney(profile.dailyRate, profile.rateCurrency)} / jour
                     </span>
                     {profile.verified ? <StatusPill tone="success">Profil vérifié</StatusPill> : null}

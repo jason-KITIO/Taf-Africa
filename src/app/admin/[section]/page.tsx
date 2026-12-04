@@ -31,9 +31,9 @@ const sections = {
   users: { title: "Utilisateurs", description: "Comptes, rôles, suspension et solde de crédits." },
   projects: { title: "Projets", description: "Visibility, clos et modération des annonces." },
   reports: { title: "Signalements", description: "Traitement des alertes de la communauté." },
-  payments: { title: "Paiements", description: "Abonnements, factures et renouvellements." },
+  payments: { title: "Abonnements", description: "Abonnements, factures et renouvellements des freelances." },
   verifications: { title: "Vérifications", description: "Badges d'identité des freelances." },
-  disputes: { title: "Litiges", description: "Désaccords sur livraisons et paiements séquestrés." },
+  disputes: { title: "Litiges", description: "Désaccords entre clients et freelances sur une mission." },
 } as const;
 
 type Section = keyof typeof sections;
@@ -85,14 +85,14 @@ function CreationSection() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card>
-        <h2 className="text-base font-bold text-ink">Créer un client</h2>
+        <h2 className="text-base font-medium text-ink">Créer un client</h2>
         <p className="mt-1 text-sm text-muted">Le client pourra se connecter avec le mot de passe choisi.</p>
         <div className="mt-4">
           <AdminClientForm />
         </div>
       </Card>
       <Card>
-        <h2 className="text-base font-bold text-ink">Créer un projet</h2>
+        <h2 className="text-base font-medium text-ink">Créer un projet</h2>
         <p className="mt-1 text-sm text-muted">Le projet est publié au nom du client sélectionné.</p>
         <div className="mt-4">
           <AdminProjectForm clients={clients} categories={categories} />
@@ -115,7 +115,7 @@ function UsersSection({ currentAdminId }: { currentAdminId: string }) {
               <div className="flex items-center gap-3">
                 <Avatar name={user.name} />
                 <div>
-                  <p className="font-bold text-ink">{user.name}</p>
+                  <p className="font-medium text-ink">{user.name}</p>
                   <p className="text-sm text-muted">{user.email}</p>
                 </div>
               </div>
@@ -131,8 +131,8 @@ function UsersSection({ currentAdminId }: { currentAdminId: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 <form action={adjustCreditsAction} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="userId" value={user.id} />
-                  <input name="delta" type="number" className="w-20 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-sm" defaultValue={10} />
-                  <button type="submit" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-bold text-ink">
+                  <input name="delta" type="number" className="w-20 rounded-ctl border border-line bg-paper px-2.5 py-1.5 text-sm" defaultValue={10} />
+                  <button type="submit" className="rounded-ctl border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink press">
                     Ajuster
                   </button>
                 </form>
@@ -140,7 +140,7 @@ function UsersSection({ currentAdminId }: { currentAdminId: string }) {
                   <form action={toggleBanAction}>
                     <input type="hidden" name="userId" value={user.id} />
                     <input type="hidden" name="banned" value={user.banned ? "false" : "true"} />
-                    <button type="submit" className="rounded-full border border-red-200 px-3.5 py-1.5 text-sm font-bold text-red-700">
+                    <button type="submit" className="rounded-ctl border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-700 press">
                       {user.banned ? "Réactiver" : "Suspendre"}
                     </button>
                   </form>
@@ -162,7 +162,7 @@ function ProjectsSection() {
         <Card key={project.id}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="font-bold text-ink">{project.title}</p>
+              <p className="font-medium text-ink">{project.title}</p>
               <p className="mt-1 text-sm text-muted">
                 Publié le {formatDate(project.publishedAt)} · {project.quotesCount} offres · {project.viewsCount} vues
               </p>
@@ -173,7 +173,7 @@ function ProjectsSection() {
             <form action={moderateProjectAction}>
               <input type="hidden" name="projectId" value={project.id} />
               <input type="hidden" name="status" value={project.status === "hidden" ? "open" : "hidden"} />
-              <button type="submit" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-bold text-ink">
+              <button type="submit" className="rounded-ctl border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink press">
                 {project.status === "hidden" ? "Réouvrir" : "Masquer"}
               </button>
             </form>
@@ -196,7 +196,7 @@ function ReportsSection() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <p className="font-bold text-ink">{report.reason}</p>
+                <p className="font-medium text-ink">{report.reason}</p>
                 <StatusPill tone={report.status === "open" ? "warning" : "success"}>{report.status}</StatusPill>
               </div>
               <p className="mt-1 text-sm text-muted">
@@ -208,14 +208,14 @@ function ReportsSection() {
               <form action={resolveReportAction}>
                 <input type="hidden" name="reportId" value={report.id} />
                 <input type="hidden" name="status" value="resolved" />
-                <button type="submit" className="rounded-full bg-ink px-3.5 py-1.5 text-sm font-bold text-paper">
+                <button type="submit" className="rounded-ctl bg-ink px-3.5 py-1.5 text-sm font-medium text-paper press">
                   Résoudre
                 </button>
               </form>
               <form action={resolveReportAction}>
                 <input type="hidden" name="reportId" value={report.id} />
                 <input type="hidden" name="status" value="dismissed" />
-                <button type="submit" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-bold text-ink">
+                <button type="submit" className="rounded-ctl border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink press">
                   Rejeter
                 </button>
               </form>
@@ -240,7 +240,7 @@ function VerificationsSection() {
               <div className="flex items-center gap-3">
                 <Avatar name={user.name} />
                 <div>
-                  <p className="font-bold text-ink">{user.name}</p>
+                  <p className="font-medium text-ink">{user.name}</p>
                   <p className="text-sm text-muted">{profile?.title || "Profil incomplet"}</p>
                 </div>
               </div>
@@ -249,7 +249,7 @@ function VerificationsSection() {
                 <form action={verifyProfileAction}>
                   <input type="hidden" name="userId" value={user.id} />
                   <input type="hidden" name="verified" value={user.identityVerified ? "false" : "true"} />
-                  <button type="submit" className="rounded-full border border-line-strong px-3.5 py-1.5 text-sm font-bold text-ink">
+                  <button type="submit" className="rounded-ctl border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink press">
                     {user.identityVerified ? "Retirer le badge" : "Vérifier"}
                   </button>
                 </form>
@@ -278,7 +278,7 @@ function DisputesSection() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-bold text-ink">{dispute.reason}</p>
+                  <p className="font-medium text-ink">{dispute.reason}</p>
                   <StatusPill tone={tone}>{dispute.status}</StatusPill>
                 </div>
                 <p className="mt-1 text-sm text-muted">
@@ -291,14 +291,14 @@ function DisputesSection() {
                   <form action={resolveDisputeAction}>
                     <input type="hidden" name="disputeId" value={dispute.id} />
                     <input type="hidden" name="status" value="resolved" />
-                    <button type="submit" className="rounded-full bg-ink px-3.5 py-1.5 text-sm font-bold text-paper">
+                    <button type="submit" className="rounded-ctl bg-ink px-3.5 py-1.5 text-sm font-medium text-paper press">
                       Libérer le paiement
                     </button>
                   </form>
                   <form action={resolveDisputeAction}>
                     <input type="hidden" name="disputeId" value={dispute.id} />
                     <input type="hidden" name="status" value="rejected" />
-                    <button type="submit" className="rounded-full border border-red-200 px-3.5 py-1.5 text-sm font-bold text-red-700">
+                    <button type="submit" className="rounded-ctl border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-700 press">
                       Rembourser
                     </button>
                   </form>
@@ -319,11 +319,11 @@ function PaymentsSection() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-bold text-ink">Renouvellements de 30 jours</h2>
+            <h2 className="text-base font-medium text-ink">Renouvellements de 30 jours</h2>
             <p className="mt-1 text-sm text-muted">Crédite les comptes dont la période est terminée.</p>
           </div>
           <form action={renewSubscriptionsAction}>
-            <button type="submit" className="rounded-full bg-amber-strong px-4 py-2 text-sm font-bold text-paper">
+            <button type="submit" className="rounded-ctl bg-accent-strong px-4 py-2 text-sm font-medium text-paper press">
               Lancer le renouvellement
             </button>
           </form>
@@ -334,7 +334,7 @@ function PaymentsSection() {
           <Card key={payment.id}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="tnum font-bold text-ink">{formatMoney(payment.amount, payment.currency)}</p>
+                <p className="tnum font-medium text-ink">{formatMoney(payment.amount, payment.currency)}</p>
                 <p className="mt-1 text-sm text-muted">
                   {payment.planCode ?? "Paiement"} · {payment.provider.replace("_", " ")} · {formatDate(payment.createdAt)}
                 </p>

@@ -2,71 +2,70 @@
 name: Taf Africa
 description: La marketplace qui réunit les clients et les freelances d'Afrique francophone.
 colors:
-  paper: "#fafaf7"
+  paper: "#f7f7f5"
   surface: "#ffffff"
-  sand: "#f4efe3"
-  ink: "#14171c"
-  ink-soft: "#333941"
-  muted: "#4b525c"
-  line: "#e4dfd2"
-  line-strong: "#cdc5b3"
-  amber: "#e0900e"
-  amber-deep: "#b4700a"
-  amber-strong: "#9a5f08"
-  amber-strong-hover: "#7f4d06"
-  amber-soft: "#fbeccb"
+  sand: "#ebebe8"
+  ink: "#1b1a18"
+  ink-soft: "#2b2b29"
+  muted: "#5c5c58"
+  line: "#e2e2de"
+  line-strong: "#c8c8c3"
+  accent: "#d0106f"
+  accent-deep: "#b00d5e"
+  accent-hover: "#ad0c5c"
+  accent-soft: "#fbe4ef"
 typography:
   display:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "2.25rem"
-    fontWeight: 800
+    fontWeight: 400
     lineHeight: 1.05
     letterSpacing: "-0.03em"
   headline:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.5rem"
-    fontWeight: 700
+    fontWeight: 400
     lineHeight: 1.2
     letterSpacing: "-0.01em"
   title:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
-    fontWeight: 700
+    fontWeight: 500
     lineHeight: 1.35
   body:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
   body-compact:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.6
   label:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
-    fontWeight: 700
+    fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "0.18em"
   caption:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "11px"
     fontWeight: 600
     lineHeight: 1.4
   micro:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "10px"
-    fontWeight: 700
+    fontWeight: 500
     lineHeight: 1.3
   logo:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "22px"
     fontWeight: 800
     lineHeight: 1
     letterSpacing: "-0.02em"
   hero-mobile:
-    fontFamily: "Hanken Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Figtree, ui-sans-serif, system-ui, sans-serif"
     fontSize: "2.4rem"
     fontWeight: 800
     lineHeight: 1.05
@@ -119,6 +118,8 @@ components:
     padding: "4px 10px"
 ---
 
+> Refonte 2026-12 (branche `redesign/nouveau-theme`) : thème tiré par design-taste-frontend — palette card-pastels (accent framboise #d0106f), Bricolage Grotesque 400 pour les titres, Figtree 400/500 pour le texte, DM Mono pour les chiffres, rayons soft 8/12/20. La landing est `public/landing.html` (kit taste), servie sur `/`. Les sections plus bas qui parlent d’ambre et de monogramme « TAF AFRICA. » décrivent l’ancien thème.
+
 # Design System: Taf Africa
 
 ## Overview
@@ -165,8 +166,8 @@ La palette oppose un fond papier légèrement crème à une encre quasi noire, a
 
 ## Typography
 
-**Display Font:** Hanken Grotesk (fallback système sans-serif)  
-**Body Font:** Hanken Grotesk (fallback système sans-serif)
+**Display Font:** Figtree (fallback système sans-serif)  
+**Body Font:** Figtree (fallback système sans-serif)
 
 **Character:** Une grotesque contemporaine, légèrement compacte, assez neutre pour disparaître devant les données mais assez affirmée dans les graisses 700–800 pour structurer l'écran.
 

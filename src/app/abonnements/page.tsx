@@ -33,16 +33,16 @@ export default async function AbonnementsPage() {
       </div>
 
       <div className="mt-6">
-        <h2 className="text-lg font-bold text-ink">Choisir une formule</h2>
+        <h2 className="text-lg font-medium text-ink">Choisir une formule</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {plans.map((plan) => (
-            <Card key={plan.code} className={plan.isFeatured ? "border-amber-strong" : ""}>
+            <Card key={plan.code} className={plan.isFeatured ? "border-accent-strong" : ""}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-extrabold text-ink">{plan.name}</h3>
+                <h3 className="text-base font-display font-normal text-ink">{plan.name}</h3>
                 {plan.code === currentPlan.code ? <StatusPill tone="success">Actuelle</StatusPill> : null}
                 {plan.isFeatured ? <StatusPill tone="warning">Populaire</StatusPill> : null}
               </div>
-              <p className="tnum mt-3 text-2xl font-extrabold text-ink">
+              <p className="tnum mt-3 text-2xl font-display font-normal text-ink">
                 {formatMoney(plan.priceXaf, "XAF")}
                 <span className="ml-1 text-sm font-medium text-muted">/ 30 jours</span>
               </p>
@@ -50,7 +50,7 @@ export default async function AbonnementsPage() {
               <ul className="mt-4 space-y-2 text-sm text-ink-soft">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex gap-2">
-                    <span className="text-amber-deep">•</span>
+                    <span className="text-accent-deep">•</span>
                     {feature}
                   </li>
                 ))}
@@ -62,14 +62,14 @@ export default async function AbonnementsPage() {
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>
-          <h2 className="text-lg font-bold text-ink">Activer une formule</h2>
+          <h2 className="text-lg font-medium text-ink">Activer une formule</h2>
           <p className="mt-2 text-sm text-muted">Paiement simulé en mode démonstration, facture générée immédiatement.</p>
           <div className="mt-4">
             <SubscribeForm plans={plans} />
           </div>
           {subscription && currentPlan.code !== "none" && !subscription.cancelAtPeriodEnd ? (
             <form action={cancelSubscriptionAction} className="mt-4 border-t border-line pt-4">
-              <button type="submit" className="text-sm font-semibold text-red-700 hover:underline">
+              <button type="submit" className="text-sm font-medium text-red-700 hover:underline">
                 Résilier à la fin de la période
               </button>
             </form>
@@ -77,16 +77,16 @@ export default async function AbonnementsPage() {
         </Card>
 
         <Card>
-          <h2 className="text-lg font-bold text-ink">Journal de crédit</h2>
+          <h2 className="text-lg font-medium text-ink">Journal de crédit</h2>
           {entries.length ? (
             <div className="mt-3 divide-y divide-line">
               {entries.slice(0, 8).map((entry) => (
                 <div key={entry.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                   <div>
-                    <p className="font-semibold text-ink">{entry.note}</p>
+                    <p className="font-medium text-ink">{entry.note}</p>
                     <p className="text-xs text-muted">{formatDate(entry.createdAt)}</p>
                   </div>
-                  <span className={`tnum font-bold ${entry.delta > 0 ? "text-emerald-700" : "text-red-700"}`}>
+                  <span className={`tnum font-medium ${entry.delta > 0 ? "text-emerald-700" : "text-red-700"}`}>
                     {entry.delta > 0 ? "+" : ""}{entry.delta}
                   </span>
                 </div>

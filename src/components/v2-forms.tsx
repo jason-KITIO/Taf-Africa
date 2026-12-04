@@ -19,7 +19,7 @@ function SubmitButton({ children }: { children: React.ReactNode }) {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex items-center justify-center rounded-full bg-amber-strong px-5 py-2.5 text-sm font-bold text-paper transition hover:bg-amber-strong-hover disabled:cursor-wait disabled:opacity-60"
+      className="inline-flex items-center justify-center rounded-ctl bg-accent-strong px-5 py-2.5 text-sm font-medium text-paper press hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60"
     >
       {pending ? "Traitement…" : children}
     </button>
@@ -32,8 +32,8 @@ function Notice({ state }: { state: ActionResult }) {
     <p
       className={
         state.ok
-          ? "rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-semibold text-emerald-700"
-          : "rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-red-700"
+          ? "rounded-panel border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-700"
+          : "rounded-panel border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700"
       }
     >
       {state.message}

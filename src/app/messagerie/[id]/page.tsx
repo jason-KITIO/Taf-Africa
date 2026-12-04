@@ -40,11 +40,11 @@ export default async function ConversationPage({
       description={project?.title ?? "Projet"}
     >
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Link href="/messagerie" className="text-sm font-semibold text-muted hover:text-amber-deep">
+        <Link href="/messagerie" className="text-sm font-medium text-muted hover:text-accent-deep">
           ← Toutes les conversations
         </Link>
         {project ? (
-          <Link href={`/projets/${project.slug}`} className="text-sm font-bold text-amber-deep hover:underline">
+          <Link href={`/projets/${project.slug}`} className="text-sm font-medium text-accent-deep hover:underline">
             Voir le projet
           </Link>
         ) : null}
@@ -61,7 +61,7 @@ export default async function ConversationPage({
               return (
                 <div key={message.id} className={`flex gap-3 ${mine ? "justify-end" : "justify-start"}`}>
                   {!mine ? <Avatar name={sender?.name ?? "Membre"} className="size-8" /> : null}
-                  <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${mine ? "bg-ink text-paper" : "bg-paper text-ink"}`}>
+                  <div className={`max-w-[85%] rounded-card px-4 py-3 ${mine ? "bg-ink text-paper" : "bg-paper text-ink"}`}>
                     <p className="text-sm leading-relaxed">{message.body}</p>
                     <p className={`mt-2 text-[11px] ${mine ? "text-paper/60" : "text-muted"}`}>
                       {formatDateTime(message.createdAt)}

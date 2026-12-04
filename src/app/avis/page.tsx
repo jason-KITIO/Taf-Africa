@@ -27,7 +27,7 @@ export default async function AvisPage() {
       user={{ name: user.name, role: user.role }}
       active="/avis"
       title="Avis et réputation"
-      description="Les avis ne peuvent être laissés qu'après une mission acceptée et financée."
+      description="Vous pouvez noter un freelance dès que vous avez accepté son offre."
     >
       {toReview.length ? (
         <section>
@@ -38,7 +38,7 @@ export default async function AvisPage() {
               const freelance = data.users.find((item) => item.id === quote.freelanceId);
               return (
                 <Card key={quote.id}>
-                  <p className="font-bold text-ink">{project?.title ?? "Mission"}</p>
+                  <p className="font-medium text-ink">{project?.title ?? "Mission"}</p>
                   <p className="mt-1 text-sm text-muted">Freelance : {freelance?.name ?? "Membre"}</p>
                   <div className="mt-4 max-w-xl">
                     <ReviewForm quote={quote} />
@@ -56,7 +56,7 @@ export default async function AvisPage() {
           <div className="mt-4">
             <EmptyState
               title="Aucun avis pour le moment"
-              description="Les avis apparaîtront ici après la livraison d'une mission financée."
+              description="Les avis apparaissent ici une fois une offre acceptée."
             />
           </div>
         ) : (
@@ -69,7 +69,7 @@ export default async function AvisPage() {
                   <div className="flex items-start gap-3">
                     <Avatar name={client?.name ?? "Client"} />
                     <div className="min-w-0">
-                      <p className="font-bold text-ink">{client?.name ?? "Client"} · {review.rating}/5</p>
+                      <p className="font-medium text-ink">{client?.name ?? "Client"} · {review.rating}/5</p>
                       <p className="mt-1 text-sm text-muted">{project?.title ?? "Mission"} · {formatDate(review.createdAt)}</p>
                       <p className="mt-3 text-sm leading-relaxed text-ink-soft">{review.comment}</p>
                     </div>

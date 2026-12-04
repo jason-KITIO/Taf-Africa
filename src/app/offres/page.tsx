@@ -36,7 +36,7 @@ export default async function OffresPage() {
           title="Aucune offre pour le moment"
           description="Quand une proposition sera envoyée, elle apparaîtra ici avec son statut et ses détails."
           action={
-            <Link href="/projets" className="text-sm font-bold text-amber-deep hover:underline">
+            <Link href="/projets" className="text-sm font-medium text-accent-deep hover:underline">
               Voir les projets disponibles
             </Link>
           }
@@ -66,20 +66,20 @@ export default async function OffresPage() {
                         {quote.type === "premium" ? "Premium · 15 crédits" : "Simple · 1 crédit"}
                       </StatusPill>
                     </div>
-                    <h2 className="mt-3 text-lg font-bold text-ink">
+                    <h2 className="mt-3 text-lg font-medium text-ink">
                       {project?.title ?? "Projet"}
                     </h2>
                     <p className="mt-1 text-sm text-muted">Envoyée le {formatDate(quote.createdAt)}</p>
                   </div>
                   <div className="text-right">
-                    <p className="tnum text-lg font-extrabold text-ink">
+                    <p className="tnum text-lg font-display font-normal text-ink">
                       {formatMoney(quote.price, quote.currency)}
                     </p>
                     <p className="text-sm text-muted">{quote.deliveryDays} jours</p>
                   </div>
                 </div>
 
-                <p className="mt-4 rounded-xl bg-paper px-4 py-3 text-sm leading-relaxed text-ink-soft">
+                <p className="mt-4 rounded-panel bg-paper px-4 py-3 text-sm leading-relaxed text-ink-soft">
                   {quote.message}
                 </p>
 
@@ -87,7 +87,7 @@ export default async function OffresPage() {
                   <div className="flex items-center gap-3">
                     <Avatar name={user.role === "client" ? freelancerUser?.name ?? "Freelance" : clientUser?.name ?? "Client"} />
                     <div>
-                      <p className="text-sm font-bold text-ink">
+                      <p className="text-sm font-medium text-ink">
                         {user.role === "client"
                           ? freelancerUser?.name ?? "Freelance"
                           : revealClient
@@ -106,14 +106,14 @@ export default async function OffresPage() {
 
                   <div className="flex flex-wrap items-center gap-2">
                     {quote.studiedAt ? (
-                      <span className="text-xs font-semibold text-sky-700">
+                      <span className="text-xs font-medium text-sky-700">
                         Lue par le client le {formatDate(quote.studiedAt)}
                       </span>
                     ) : null}
                     {conversation ? (
                       <Link
                         href={`/messagerie/${conversation.id}`}
-                        className="rounded-full border border-line-strong px-4 py-2 text-sm font-bold text-ink transition hover:border-ink/40"
+                        className="rounded-ctl border border-line-strong px-4 py-2 text-sm font-medium text-ink press hover:border-ink/40"
                       >
                         Ouvrir le chat
                       </Link>
@@ -123,7 +123,7 @@ export default async function OffresPage() {
                         <input type="hidden" name="quoteId" value={quote.id} />
                         <button
                           type="submit"
-                          className="rounded-full bg-ink px-4 py-2 text-sm font-bold text-paper transition hover:bg-ink-soft"
+                          className="rounded-ctl bg-ink px-4 py-2 text-sm font-medium text-paper press hover:bg-ink-soft"
                         >
                           Marquer comme étudiée
                         </button>
@@ -134,7 +134,7 @@ export default async function OffresPage() {
                         <input type="hidden" name="quoteId" value={quote.id} />
                         <button
                           type="submit"
-                          className="rounded-full bg-amber-strong px-4 py-2 text-sm font-bold text-paper transition hover:bg-amber-strong-hover"
+                          className="rounded-ctl bg-accent-strong px-4 py-2 text-sm font-medium text-paper press hover:bg-accent-hover"
                         >
                           Accepter l&apos;offre
                         </button>
