@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const initialState: ActionResult = { ok: true, message: "" };
 
 const authInputClass =
-  "w-full rounded-xl border border-line-strong bg-paper px-4 py-3 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-amber-strong focus:bg-surface";
+  "min-h-12 w-full rounded-ctl border border-line-strong bg-surface px-4 py-3 text-base text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-soft)]";
 
 function SubmitButton({
   children,
@@ -35,10 +35,10 @@ function SubmitButton({
       type="submit"
       disabled={pending || disabled}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition disabled:cursor-wait disabled:opacity-60",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-ctl px-5 text-[15px] font-medium press disabled:cursor-wait disabled:opacity-60",
         variant === "primary"
-          ? "bg-amber-strong text-paper hover:bg-amber-strong-hover"
-          : "border border-line-strong bg-surface text-ink hover:border-ink/40",
+          ? "bg-accent-strong text-white hover:bg-accent-hover"
+          : "border border-line-strong bg-surface text-ink hover:border-ink",
         className,
       )}
     >
@@ -52,7 +52,7 @@ function Notice({ state }: { state: ActionResult }) {
   return (
     <p
       className={cn(
-        "rounded-xl border px-3.5 py-2.5 text-sm font-semibold",
+        "rounded-panel border px-3.5 py-2.5 text-sm font-medium",
         state.ok
           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
           : "border-red-200 bg-red-50 text-red-700",
@@ -82,7 +82,7 @@ export function AuthForm({
       <Notice state={state} />
       {mode === "register" ? (
         <label className="block">
-          <span className="text-sm font-bold text-ink">Nom complet</span>
+          <span className="text-sm font-medium text-ink">Nom complet</span>
           <span className="mt-2 block">
             <input
               name="name"
@@ -93,14 +93,14 @@ export function AuthForm({
             />
           </span>
           {state.fieldErrors?.name ? (
-            <span className="mt-1.5 block text-xs font-semibold text-red-600">
+            <span className="mt-1.5 block text-xs font-medium text-red-600">
               {state.fieldErrors.name}
             </span>
           ) : null}
         </label>
       ) : null}
       <label className="block">
-        <span className="text-sm font-bold text-ink">Adresse e-mail</span>
+        <span className="text-sm font-medium text-ink">Adresse e-mail</span>
         <span className="mt-2 block">
           <input
             name="email"
@@ -112,13 +112,13 @@ export function AuthForm({
           />
         </span>
         {state.fieldErrors?.email ? (
-          <span className="mt-1.5 block text-xs font-semibold text-red-600">
+          <span className="mt-1.5 block text-xs font-medium text-red-600">
             {state.fieldErrors.email}
           </span>
         ) : null}
       </label>
       <label className="block">
-        <span className="text-sm font-bold text-ink">Mot de passe</span>
+        <span className="text-sm font-medium text-ink">Mot de passe</span>
         <span className="mt-2 block">
           <input
             name="password"
@@ -130,14 +130,14 @@ export function AuthForm({
           />
         </span>
         {state.fieldErrors?.password ? (
-          <span className="mt-1.5 block text-xs font-semibold text-red-600">
+          <span className="mt-1.5 block text-xs font-medium text-red-600">
             {state.fieldErrors.password}
           </span>
         ) : null}
       </label>
       {mode === "register" ? (
         <fieldset>
-          <legend className="text-sm font-bold text-ink">Je suis</legend>
+          <legend className="text-sm font-medium text-ink">Je suis</legend>
           <div className="mt-2 grid grid-cols-2 gap-2.5">
             <label className="cursor-pointer">
               <input
@@ -147,8 +147,8 @@ export function AuthForm({
                 defaultChecked={defaultRole === "client"}
                 className="peer sr-only"
               />
-              <span className="block rounded-xl border border-line-strong bg-paper px-3 py-3 transition hover:border-ink/40 peer-checked:border-amber-strong peer-checked:bg-amber-soft/50 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-strong">
-                <span className="block text-sm font-bold text-ink">Client</span>
+              <span className="block rounded-panel border border-line-strong bg-paper px-3 py-3 transition hover:border-ink/40 peer-checked:border-accent-strong peer-checked:bg-accent-soft/50 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-strong">
+                <span className="block text-sm font-medium text-ink">Client</span>
                 <span className="mt-0.5 block text-xs leading-snug text-muted">
                   Je publie des projets
                 </span>
@@ -162,8 +162,8 @@ export function AuthForm({
                 defaultChecked={defaultRole === "freelance"}
                 className="peer sr-only"
               />
-              <span className="block rounded-xl border border-line-strong bg-paper px-3 py-3 transition hover:border-ink/40 peer-checked:border-amber-strong peer-checked:bg-amber-soft/50 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-strong">
-                <span className="block text-sm font-bold text-ink">Freelance</span>
+              <span className="block rounded-panel border border-line-strong bg-paper px-3 py-3 transition hover:border-ink/40 peer-checked:border-accent-strong peer-checked:bg-accent-soft/50 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-strong">
+                <span className="block text-sm font-medium text-ink">Freelance</span>
                 <span className="mt-0.5 block text-xs leading-snug text-muted">
                   Je réponds aux projets
                 </span>
@@ -171,7 +171,7 @@ export function AuthForm({
             </label>
           </div>
           {state.fieldErrors?.role ? (
-            <span className="mt-1.5 block text-xs font-semibold text-red-600">
+            <span className="mt-1.5 block text-xs font-medium text-red-600">
               {state.fieldErrors.role}
             </span>
           ) : null}
@@ -200,14 +200,14 @@ export function AuthForm({
         {mode === "login" ? (
           <>
             Pas encore de compte ?{" "}
-            <Link href="/inscription" className="font-bold text-amber-deep hover:underline">
+            <Link href="/inscription" className="font-medium text-accent-deep hover:underline">
               S&apos;inscrire
             </Link>
           </>
         ) : (
           <>
             Déjà inscrit ?{" "}
-            <Link href="/connexion" className="font-bold text-amber-deep hover:underline">
+            <Link href="/connexion" className="font-medium text-accent-deep hover:underline">
               Se connecter
             </Link>
           </>
@@ -263,12 +263,12 @@ export function ProfileForm({
             <input name="dailyRate" type="number" min="0" className={inputClass} defaultValue={values.dailyRate} />
           </Field>
           <div className="flex flex-wrap gap-5">
-            <label className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <input name="emailAlerts" type="checkbox" defaultChecked={values.emailAlerts} className="size-4 accent-amber-strong" />
+            <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <input name="emailAlerts" type="checkbox" defaultChecked={values.emailAlerts} className="size-4 accent-accent-strong" />
               Alertes e-mail par compétence
             </label>
-            <label className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <input name="isPublic" type="checkbox" defaultChecked={values.isPublic} className="size-4 accent-amber-strong" />
+            <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <input name="isPublic" type="checkbox" defaultChecked={values.isPublic} className="size-4 accent-accent-strong" />
               Profil visible dans l&apos;annuaire
             </label>
           </div>
@@ -389,7 +389,7 @@ export function QuoteForm({
       <input type="hidden" name="projectId" value={projectId} />
       <Field label="Type d'offre">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={cn("cursor-pointer rounded-xl border p-4 transition", type === "simple" ? "border-amber-strong bg-amber-soft/40" : "border-line bg-paper")}>
+          <label className={cn("cursor-pointer rounded-panel border p-4 transition", type === "simple" ? "border-accent-strong bg-accent-soft/40" : "border-line bg-paper")}>
             <input
               type="radio"
               name="type"
@@ -398,10 +398,10 @@ export function QuoteForm({
               onChange={() => setType("simple")}
               className="sr-only"
             />
-            <span className="block text-sm font-bold text-ink">Simple · 1 crédit</span>
+            <span className="block text-sm font-medium text-ink">Simple · 1 crédit</span>
             <span className="mt-1 block text-xs text-muted">Illimité, sans mise en avant.</span>
           </label>
-          <label className={cn("cursor-pointer rounded-xl border p-4 transition", type === "premium" ? "border-amber-strong bg-amber-soft/40" : "border-line bg-paper")}>
+          <label className={cn("cursor-pointer rounded-panel border p-4 transition", type === "premium" ? "border-accent-strong bg-accent-soft/40" : "border-line bg-paper")}>
             <input
               type="radio"
               name="type"
@@ -410,7 +410,7 @@ export function QuoteForm({
               onChange={() => setType("premium")}
               className="sr-only"
             />
-            <span className="block text-sm font-bold text-ink">Premium · 15 crédits</span>
+            <span className="block text-sm font-medium text-ink">Premium · 15 crédits</span>
             <span className="mt-1 block text-xs text-muted">
               {4 - premiumCount} restant{4 - premiumCount > 1 ? "s" : ""} sur 4.
             </span>
@@ -428,13 +428,13 @@ export function QuoteForm({
       <Field label="Votre message" error={state.fieldErrors?.message}>
         <textarea name="message" className={textareaClass} placeholder="Expliquez votre approche et ce que vous livrerez." required />
       </Field>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sand/60 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel bg-sand/60 px-4 py-3">
         <p className="text-sm text-muted">
           Solde : <strong className="tnum text-ink">{credits} crédits</strong> · cette offre coûte{" "}
           <strong className="tnum text-ink">{cost} crédit{cost > 1 ? "s" : ""}</strong>
         </p>
         {!enough ? (
-          <Link href="/abonnements" className="text-sm font-bold text-amber-deep hover:underline">
+          <Link href="/abonnements" className="text-sm font-medium text-accent-deep hover:underline">
             Recharger mes crédits
           </Link>
         ) : null}
@@ -498,7 +498,7 @@ export function SubscribeForm({ plans }: { plans: Plan[] }) {
       <Field label="Numéro Mobile Money" hint="Facultatif pour un paiement par carte.">
         <input name="phone" className={inputClass} placeholder="+225 07 00 00 00 00" />
       </Field>
-      <div className="rounded-xl bg-sand/60 px-4 py-3 text-sm text-muted">
+      <div className="rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">
         Montant débité : <strong className="tnum text-ink">{selected?.priceXaf.toLocaleString("fr-FR")} FCFA</strong> ·{" "}
         <strong className="tnum text-ink">{selected?.monthlyCredits} crédits</strong> ajoutés immédiatement.
       </div>

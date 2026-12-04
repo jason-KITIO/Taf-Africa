@@ -26,7 +26,7 @@ export default async function LitigesPage() {
       user={{ name: user.name, role: user.role }}
       active="/litiges"
       title="Litiges"
-      description="Un désaccord sur une livraison ou un paiement est examiné par la modération."
+      description="Un désaccord sur une mission est examiné par la modération."
     >
       <section>
         <SectionHeading title="Signaler un problème" description="Ouvrez un litige sur une mission acceptée." />
@@ -40,7 +40,7 @@ export default async function LitigesPage() {
               const project = data.projects.find((item) => item.id === quote.projectId);
               return (
                 <Card key={quote.id}>
-                  <p className="font-bold text-ink">{project?.title ?? "Mission"}</p>
+                  <p className="font-medium text-ink">{project?.title ?? "Mission"}</p>
                   <p className="mt-1 text-sm text-muted">Ouvert le {formatDate(quote.createdAt)}</p>
                   <div className="mt-4 max-w-xl">
                     <DisputeForm quoteId={quote.id} />
@@ -67,7 +67,7 @@ export default async function LitigesPage() {
                 <Card key={dispute.id}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="font-bold text-ink">{dispute.reason}</p>
+                      <p className="font-medium text-ink">{dispute.reason}</p>
                       <p className="mt-1 text-sm text-muted">
                         {project?.title ?? "Mission"} · {formatDate(dispute.createdAt)}
                       </p>

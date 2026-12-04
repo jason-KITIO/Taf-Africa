@@ -40,14 +40,14 @@ export default async function MessageriePage() {
                     <Avatar name={other?.name ?? "Membre"} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-bold text-ink">{other?.name ?? "Membre Taf Africa"}</p>
+                        <p className="font-medium text-ink">{other?.name ?? "Membre Taf Africa"}</p>
                         <p className="text-xs text-muted">{formatDateTime(conversation.lastMessageAt)}</p>
                       </div>
-                      <p className="mt-1 truncate text-sm font-semibold text-ink-soft">{project?.title ?? "Projet"}</p>
+                      <p className="mt-1 truncate text-sm font-medium text-ink-soft">{project?.title ?? "Projet"}</p>
                       <p className="mt-1 truncate text-sm text-muted">{last?.body ?? "Aucun message"}</p>
                     </div>
                     {unread > 0 ? (
-                      <span className="tnum inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-amber-strong text-xs font-bold text-paper">
+                      <span className="tnum inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-strong text-xs font-medium text-paper">
                         {unread}
                       </span>
                     ) : null}

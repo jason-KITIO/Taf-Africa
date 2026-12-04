@@ -23,7 +23,7 @@ export function CopyReferralButton({ path }: { path: string }) {
       type="button"
       onClick={copyLink}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition",
+        "inline-flex items-center justify-center gap-2 rounded-ctl border px-4 py-2 text-sm font-medium press",
         tone === "success"
           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
           : tone === "error"

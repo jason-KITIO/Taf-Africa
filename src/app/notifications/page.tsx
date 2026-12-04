@@ -26,7 +26,7 @@ export default async function NotificationsPage() {
         </p>
         {unread > 0 ? (
           <form action={markAllNotificationsReadAction}>
-            <button type="submit" className="rounded-full border border-line-strong px-4 py-2 text-sm font-bold text-ink transition hover:border-ink/40">
+            <button type="submit" className="rounded-ctl border border-line-strong px-4 py-2 text-sm font-medium text-ink press hover:border-ink/40">
               Tout marquer comme lu
             </button>
           </form>
@@ -43,19 +43,19 @@ export default async function NotificationsPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     {!notification.readAt ? <StatusPill tone="warning">Nouveau</StatusPill> : null}
-                    <p className="font-bold text-ink">{notification.title}</p>
+                    <p className="font-medium text-ink">{notification.title}</p>
                   </div>
                   <p className="mt-1 text-sm text-muted">{notification.body}</p>
                   <p className="mt-2 text-xs text-muted">{formatDateTime(notification.createdAt)}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Link href={notification.url} className="rounded-full border border-line-strong px-3.5 py-2 text-sm font-bold text-ink transition hover:border-ink/40">
+                  <Link href={notification.url} className="rounded-ctl border border-line-strong px-3.5 py-2 text-sm font-medium text-ink press hover:border-ink/40">
                     Ouvrir
                   </Link>
                   {!notification.readAt ? (
                     <form action={markNotificationReadAction}>
                       <input type="hidden" name="notificationId" value={notification.id} />
-                      <button type="submit" className="rounded-full px-3.5 py-2 text-sm font-semibold text-amber-deep transition hover:bg-ink/5">
+                      <button type="submit" className="rounded-ctl px-3.5 py-2 text-sm font-medium text-accent-deep press hover:bg-ink/5">
                         Marquer comme lu
                       </button>
                     </form>

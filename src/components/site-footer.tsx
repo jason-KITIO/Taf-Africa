@@ -16,28 +16,28 @@ export function SiteFooter() {
       <div className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8">
         <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)]">
           <div className="max-w-xs">
-            <Logo className="text-2xl" />
-            <p className="mt-4 text-sm leading-relaxed text-muted">
-              La marketplace qui réunit les clients et les freelances
-              d&apos;Afrique francophone.
-            </p>
-            <p className="mt-4 text-sm font-semibold text-ink">
-              taf-africa.com
+            <Logo />
+            <p className="mt-4 font-display text-2xl leading-tight text-ink">
+              Clients et freelances d&apos;Afrique francophone.
             </p>
           </div>
 
           {footerNav.map((column) => (
             <div key={column.title}>
-              <h3 className="text-sm font-bold text-ink">{column.title}</h3>
+              <h3 className="text-[13px] font-medium text-muted">{column.title}</h3>
               <ul className="mt-4 space-y-3">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-muted transition hover:text-amber-deep"
-                    >
-                      {link.label}
-                    </Link>
+                    {/* Les ancres de la landing (page statique) passent par un lien classique */}
+                    {link.href.startsWith("/#") ? (
+                      <a href={link.href} className="text-[15px] text-ink-soft transition-colors duration-150 hover:text-ink">
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link href={link.href} className="text-[15px] text-ink-soft transition-colors duration-150 hover:text-ink">
+                        {link.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -51,7 +51,7 @@ export function SiteFooter() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted">
             {legalLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="transition hover:text-amber-deep">
+              <Link key={link.href} href={link.href} className="transition-colors duration-150 hover:text-ink">
                 {link.label}
               </Link>
             ))}

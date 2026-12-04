@@ -24,7 +24,7 @@ function SubmitButton({
     <button
       type="submit"
       disabled={pending || disabled}
-      className="inline-flex items-center justify-center rounded-full bg-amber-strong px-5 py-2.5 text-sm font-bold text-paper transition hover:bg-amber-strong-hover disabled:cursor-wait disabled:opacity-60"
+      className="inline-flex items-center justify-center rounded-ctl bg-accent-strong px-5 py-2.5 text-sm font-medium text-paper press hover:bg-accent-hover disabled:cursor-wait disabled:opacity-60"
     >
       {pending ? "Traitement…" : children}
     </button>
@@ -36,7 +36,7 @@ function Notice({ state }: { state: ActionResult }) {
   return (
     <p
       className={cn(
-        "rounded-xl border px-3.5 py-2.5 text-sm font-semibold",
+        "rounded-panel border px-3.5 py-2.5 text-sm font-medium",
         state.ok
           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
           : "border-red-200 bg-red-50 text-red-700",

@@ -20,7 +20,7 @@ export default async function FacturesPage() {
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div>
-          <h2 className="text-lg font-bold text-ink">Factures</h2>
+          <h2 className="text-lg font-medium text-ink">Factures</h2>
           {invoices.length === 0 ? (
             <div className="mt-4">
               <EmptyState title="Aucune facture" description="Activez une formule pour générer votre première facture." />
@@ -30,11 +30,11 @@ export default async function FacturesPage() {
               {invoices.map((invoice) => (
                 <Card key={invoice.id} className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="tnum font-bold text-ink">{invoice.number}</p>
+                    <p className="tnum font-medium text-ink">{invoice.number}</p>
                     <p className="mt-1 text-sm text-muted">Émise le {formatDate(invoice.issuedAt)}</p>
                   </div>
                   <div className="text-right">
-                    <p className="tnum font-extrabold text-ink">{formatMoney(invoice.amount, invoice.currency)}</p>
+                    <p className="tnum font-display font-normal text-ink">{formatMoney(invoice.amount, invoice.currency)}</p>
                     <p className="text-xs text-muted">PDF disponible après connexion opérateur</p>
                   </div>
                 </Card>
@@ -44,7 +44,7 @@ export default async function FacturesPage() {
         </div>
 
         <div>
-          <h2 className="text-lg font-bold text-ink">Paiements</h2>
+          <h2 className="text-lg font-medium text-ink">Paiements</h2>
           <div className="mt-4 space-y-3">
             {payments.length === 0 ? (
               <Card>
@@ -57,7 +57,7 @@ export default async function FacturesPage() {
                     <StatusPill tone={payment.status === "succeeded" ? "success" : "warning"}>
                       {payment.status}
                     </StatusPill>
-                    <p className="tnum font-bold text-ink">{formatMoney(payment.amount, payment.currency)}</p>
+                    <p className="tnum font-medium text-ink">{formatMoney(payment.amount, payment.currency)}</p>
                   </div>
                   <p className="mt-3 text-sm text-muted">
                     {payment.provider.replace("_", " ")} · {formatDate(payment.createdAt)}

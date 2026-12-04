@@ -47,7 +47,7 @@ export default async function ProjectDetailPage({
   return (
     <SiteFrame>
       <div className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-        <Link href="/projets" className="text-sm font-semibold text-muted transition hover:text-amber-deep">
+        <Link href="/projets" className="text-sm font-medium text-muted transition hover:text-accent-deep">
           ← Tous les projets
         </Link>
 
@@ -60,25 +60,25 @@ export default async function ProjectDetailPage({
               <span className="text-sm text-muted">Publié le {formatDate(project.publishedAt)}</span>
               <span className="text-sm text-muted">· {project.viewsCount} vues</span>
             </div>
-            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-[-0.03em] text-ink sm:text-4xl">
+            <h1 className="mt-4 text-3xl font-display font-normal leading-tight tracking-[-0.03em] text-ink sm:text-4xl">
               {project.title}
             </h1>
             <p className="mt-5 text-base leading-relaxed text-ink-soft">{project.description}</p>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-3">
               <Card className="p-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted">Budget</p>
-                <p className="tnum mt-1 text-lg font-extrabold text-ink">
+                <p className="text-[13px] font-medium text-muted">Budget</p>
+                <p className="tnum mt-1 text-lg font-display font-normal text-ink">
                   {formatMoney(project.budgetMin, project.currency)} – {formatMoney(project.budgetMax, project.currency)}
                 </p>
               </Card>
               <Card className="p-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted">Délai</p>
-                <p className="tnum mt-1 text-lg font-extrabold text-ink">{project.deadlineDays} jours</p>
+                <p className="text-[13px] font-medium text-muted">Délai</p>
+                <p className="tnum mt-1 text-lg font-display font-normal text-ink">{project.deadlineDays} jours</p>
               </Card>
               <Card className="p-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted">Offres reçues</p>
-                <p className="tnum mt-1 text-lg font-extrabold text-ink">{project.quotesCount}</p>
+                <p className="text-[13px] font-medium text-muted">Offres reçues</p>
+                <p className="tnum mt-1 text-lg font-display font-normal text-ink">{project.quotesCount}</p>
               </Card>
             </div>
 
@@ -86,7 +86,7 @@ export default async function ProjectDetailPage({
               <SectionHeading title="Compétences recherchées" />
               <div className="mt-3 flex flex-wrap gap-2">
                 {project.skills.map((skill) => (
-                  <span key={skill} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink-soft">
+                  <span key={skill} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink-soft">
                     {skill}
                   </span>
                 ))}
@@ -98,8 +98,8 @@ export default async function ProjectDetailPage({
                 <SectionHeading title="Fichiers joints" />
                 <ul className="mt-3 space-y-2">
                   {project.attachmentNames.map((file) => (
-                    <li key={file} className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3 text-sm">
-                      <span className="font-semibold text-ink">{file}</span>
+                    <li key={file} className="flex items-center justify-between rounded-panel border border-line bg-surface px-4 py-3 text-sm">
+                      <span className="font-medium text-ink">{file}</span>
                       <span className="text-muted">Démo</span>
                     </li>
                   ))}
@@ -116,7 +116,7 @@ export default async function ProjectDetailPage({
                       <Avatar name={entry.name} />
                       {entry.profile.verified ? <StatusPill tone="success">Vérifié</StatusPill> : null}
                     </div>
-                    <Link href={`/freelances/${entry.profile.slug}`} className="mt-3 block font-bold text-ink hover:text-amber-deep">
+                    <Link href={`/freelances/${entry.profile.slug}`} className="mt-3 block font-medium text-ink hover:text-accent-deep">
                       {entry.name}
                     </Link>
                     <p className="mt-1 text-sm text-muted">{entry.profile.title || "Freelance"}</p>
@@ -132,7 +132,7 @@ export default async function ProjectDetailPage({
                 <div className="flex items-center gap-3">
                   <Avatar name={client?.name ?? "Client"} />
                   <div>
-                    <p className="font-bold text-ink">{client?.name ?? "Client Taf Africa"}</p>
+                    <p className="font-medium text-ink">{client?.name ?? "Client Taf Africa"}</p>
                     <p className="text-sm text-muted">
                       {revealClient ? `${clientProfile?.companyName || "Client"} · ${clientProfile?.city || "Afrique"}` : "Profil masqué"}
                     </p>
@@ -143,7 +143,7 @@ export default async function ProjectDetailPage({
                     {clientProfile?.country || "Afrique francophone"} · {clientProfile?.phone || "Contact via la messagerie"}
                   </p>
                 ) : (
-                  <div className="mt-4 rounded-xl bg-sand/60 px-4 py-3 text-sm text-muted">
+                  <div className="mt-4 rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">
                     Ce client n&apos;a pas encore d&apos;abonnement permettant de révéler ses coordonnées. Échangez via la messagerie sécurisée.
                   </div>
                 )}
@@ -162,7 +162,7 @@ export default async function ProjectDetailPage({
             <Card className="p-5">
               {!user ? (
                 <>
-                  <h2 className="text-lg font-bold text-ink">Prêt à répondre ?</h2>
+                  <h2 className="text-lg font-medium text-ink">Prêt à répondre ?</h2>
                   <p className="mt-2 text-sm text-muted">Créez un compte freelance pour envoyer une offre avec vos crédits.</p>
                   <div className="mt-4 grid gap-2">
                     <ButtonLink href="/inscription?role=freelance" className="w-full">Créer un compte</ButtonLink>
@@ -171,18 +171,18 @@ export default async function ProjectDetailPage({
                 </>
               ) : user.role === "client" ? (
                 <>
-                  <h2 className="text-lg font-bold text-ink">Votre annonce</h2>
+                  <h2 className="text-lg font-medium text-ink">Votre annonce</h2>
                   <p className="mt-2 text-sm text-muted">Vous recevez les offres dans votre espace client.</p>
                   <ButtonLink href="/offres" className="mt-4 w-full">Voir les offres reçues</ButtonLink>
                 </>
               ) : user.role === "admin" ? (
                 <>
-                  <h2 className="text-lg font-bold text-ink">Modération</h2>
+                  <h2 className="text-lg font-medium text-ink">Modération</h2>
                   <ButtonLink href="/admin/projects" className="mt-4 w-full">Gérer ce projet</ButtonLink>
                 </>
               ) : myQuote ? (
                 <>
-                  <h2 className="text-lg font-bold text-ink">Offre envoyée</h2>
+                  <h2 className="text-lg font-medium text-ink">Offre envoyée</h2>
                   <p className="mt-2 text-sm text-muted">
                     Statut : {myQuote.status === "studied" ? "offre étudiée par le client" : myQuote.status}.
                   </p>

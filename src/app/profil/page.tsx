@@ -44,12 +44,12 @@ export default async function ProfilPage() {
 
         <div className="space-y-6">
           <Card>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">Aperçu</p>
-            <p className="mt-2 text-lg font-extrabold text-ink">{user.name}</p>
+            <p className="text-[13px] font-medium text-muted">Aperçu</p>
+            <p className="mt-2 text-lg font-display font-normal text-ink">{user.name}</p>
             <p className="mt-1 text-sm text-muted">{freelance?.title || client?.companyName || "Profil Taf Africa"}</p>
             <div className="mt-4 border-t border-line pt-4 text-sm text-muted">
               <p>{values.city || "Ville à renseigner"}{values.country ? `, ${values.country}` : ""}</p>
-              {freelance ? <p className="tnum mt-1 font-semibold text-ink">{formatMoney(freelance.dailyRate, freelance.rateCurrency)} / jour</p> : null}
+              {freelance ? <p className="tnum mt-1 font-medium text-ink">{formatMoney(freelance.dailyRate, freelance.rateCurrency)} / jour</p> : null}
             </div>
           </Card>
 
@@ -62,8 +62,8 @@ export default async function ProfilPage() {
                     <p className="text-sm text-muted">Aucune réalisation pour le moment.</p>
                   ) : (
                     portfolio.map((item) => (
-                      <div key={item.id} className="rounded-xl border border-line bg-paper p-3">
-                        <p className="text-sm font-bold text-ink">{item.title}</p>
+                      <div key={item.id} className="rounded-panel border border-line bg-paper p-3">
+                        <p className="text-sm font-medium text-ink">{item.title}</p>
                         <p className="mt-1 text-xs text-muted">{item.description}</p>
                       </div>
                     ))

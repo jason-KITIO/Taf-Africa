@@ -24,11 +24,11 @@ export default async function ParrainagePage() {
       </div>
 
       <Card className="mt-6">
-        <h2 className="text-lg font-bold text-ink">Partagez votre lien</h2>
+        <h2 className="text-lg font-medium text-ink">Partagez votre lien</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           Toute personne qui crée un compte avec votre code reçoit 5 crédits, et vous recevez 5 crédits également.
         </p>
-        <p className="tnum mt-4 break-all rounded-xl bg-sand/60 px-4 py-3 text-sm font-semibold text-ink-soft">
+        <p className="tnum mt-4 break-all rounded-panel bg-sand/60 px-4 py-3 text-sm font-medium text-ink-soft">
           /inscription?ref={stats.code}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">

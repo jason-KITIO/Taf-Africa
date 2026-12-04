@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk } from "next/font/google";
+import { Bricolage_Grotesque, DM_Mono, Figtree } from "next/font/google";
 import "./globals.css";
-import { HelpWidget } from "@/components/help-widget";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 const siteDescription =
-  "Taf Africa met en relation les clients et les freelances d'Afrique francophone. Consultez librement, publiez votre besoin, payez par Mobile Money ou carte — sans créer de société.";
+  "Publiez un projet gratuitement, recevez des candidatures de freelances d'Afrique francophone et payez par Mobile Money ou carte. Aucune société n'est demandée pour travailler.";
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -30,11 +29,27 @@ const structuredData = {
   ],
 };
 
-const hanken = Hanken_Grotesk({
-  variable: "--font-hanken",
+// Couple tiré par design-taste-frontend (start.mjs deal --page software) : titres en
+// Bricolage Grotesque 400, texte en Figtree 400/500, chiffres en DM Mono.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
+  axes: ["wdth", "opsz"],
+});
+
+const figtree = Figtree({
+  variable: "--font-figtree",
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "500", "600"],
+});
+
+const dmMono = DM_Mono({
+  variable: "--font-dm-mono",
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {
@@ -47,7 +62,7 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   title: {
-    default: "Taf Africa — le talent et la mission, au même endroit",
+    default: "Taf Africa : marketplace freelance pour l’Afrique francophone",
     template: "%s · Taf Africa",
   },
   description: siteDescription,
@@ -65,7 +80,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fr_FR",
     siteName: "Taf Africa",
-    title: "Taf Africa — le talent et la mission, au même endroit",
+    title: "Taf Africa : marketplace freelance pour l’Afrique francophone",
     description:
       "La marketplace qui réunit clients et freelances d'Afrique francophone.",
   },
@@ -81,16 +96,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#fafaf7",
+  themeColor: "#f7f7f5",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${hanken.variable} h-full antialiased`}>
+    <html lang="fr" className={`${bricolage.variable} ${figtree.variable} ${dmMono.variable} h-full antialiased`}>
       <body className="min-h-full bg-paper font-sans text-ink">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
         {children}
-        <HelpWidget />
       </body>
     </html>
   );
