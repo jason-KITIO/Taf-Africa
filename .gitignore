@@ -42,6 +42,8 @@ next-env.d.ts
 
 # vidoe
 /video/
+/videos/
+
 # design-taste-frontend : profils Chrome, captures et état du gate
 /.taste-skill/chrome-*
 /.taste-skill/shots
