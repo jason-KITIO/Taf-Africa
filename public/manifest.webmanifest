@@ -1,18 +1,26 @@
 {
   "name": "Taf Africa",
   "short_name": "Taf Africa",
-  "description": "La marketplace qui réunit les clients et les freelances d'Afrique francophone.",
-  "start_url": "/",
+  "description": "Marketplace de freelances pour l'Afrique francophone. Publication gratuite, aucune société demandée.",
+  "id": "/",
+  "start_url": "/tableau-de-bord",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fafaf7",
-  "theme_color": "#fafaf7",
+  "orientation": "portrait",
+  "background_color": "#f7f7f5",
+  "theme_color": "#f7f7f5",
   "lang": "fr",
+  "dir": "ltr",
+  "categories": ["business", "productivity"],
   "icons": [
-    {
-      "src": "/favicon.ico",
-      "sizes": "48x48",
-      "type": "image/x-icon"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Publier un projet", "url": "/projets/nouveau" },
+    { "name": "Projets ouverts", "url": "/projets" },
+    { "name": "Messagerie", "url": "/messagerie" }
   ]
 }

@@ -2,7 +2,7 @@
 
 > Marketplace en français qui met en relation des clients et des freelances d'Afrique francophone. Les visiteurs peuvent consulter les missions, les budgets et les profils sans compte.
 
-Taf Africa aide deux publics : les clients qui publient des besoins précis et les freelances qui cherchent des missions. Les échanges se font sur la plateforme, avec paiement sécurisé par Mobile Money ou carte bancaire.
+Taf Africa aide deux publics : les clients qui publient des besoins précis et les freelances qui cherchent des missions. Les échanges se font dans la messagerie de la plateforme. Le client règle le freelance directement ; Taf Africa ne garde pas l'argent des missions et prend une commission de 4 % sur une mission conclue.
 
 ## Pages utiles
 
@@ -25,7 +25,7 @@ Taf Africa aide deux publics : les clients qui publient des besoins précis et l
 
 - Marché ciblé : Afrique francophone.
 - Langue du site : français.
-- Paiements : Mobile Money et carte bancaire en mode démonstration tant que les opérateurs ne sont pas configurés.
+- Paiements : les crédits et abonnements des freelances se paient par Mobile Money ou carte bancaire (mode démonstration tant que les opérateurs ne sont pas configurés).
 - Commission plateforme : 4 % sur chaque mission réglée.
 - Les offres premium sont limitées à 4 par mission.
 

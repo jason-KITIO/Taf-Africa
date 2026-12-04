@@ -21,6 +21,8 @@ import type { Project, Quote, QuoteStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Tableau de bord", robots: { index: false, follow: false } };
+
 function plural(n: number, one: string, many: string, none?: string) {
   if (n === 0 && none) return none;
   return `${n} ${n > 1 ? many : one}`;

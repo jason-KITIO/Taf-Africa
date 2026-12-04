@@ -3,8 +3,11 @@ import { Bricolage_Grotesque, DM_Mono, Figtree } from "next/font/google";
 import "./globals.css";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
+const siteTitle = "Taf Africa : marketplace freelance pour l’Afrique francophone";
 const siteDescription =
-  "Publiez un projet gratuitement, recevez des candidatures de freelances d'Afrique francophone et payez par Mobile Money ou carte. Aucune société n'est demandée pour travailler.";
+  "Publiez un projet gratuitement, recevez des candidatures de freelances d'Afrique francophone et réglez-les directement. Aucune société n'est demandée pour travailler.";
+const shareDescription =
+  "Projets publiés gratuitement, freelances sans société, commission de 4 % sur les missions conclues.";
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -15,6 +18,7 @@ const structuredData = {
       name: SITE_NAME,
       url: SITE_URL,
       description: siteDescription,
+      logo: `${SITE_URL}/icon-512.png`,
       areaServed: ["Côte d'Ivoire", "Sénégal", "Mali", "Burkina Faso", "Cameroun", "Bénin"],
     },
     {
@@ -62,33 +66,44 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   title: {
-    default: "Taf Africa : marketplace freelance pour l’Afrique francophone",
-    template: "%s · Taf Africa",
+    default: siteTitle,
+    template: "%s | Taf Africa",
   },
   description: siteDescription,
-  robots: { index: true, follow: true },
+  alternates: { canonical: "/" },
+  category: "business",
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  formatDetection: { telephone: false, email: false, address: false },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
   keywords: [
     "freelance Afrique",
     "talents africains",
     "développeur freelance",
     "graphiste freelance",
     "missions freelance",
-    "Mobile Money",
+    "freelance Abidjan",
+    "freelance Dakar",
+    "freelance Douala",
     "Taf Africa",
   ],
+  // L'image de partage vient des fichiers app/opengraph-image.png et app/twitter-image.png (+ .alt.txt)
   openGraph: {
     type: "website",
     locale: "fr_FR",
-    siteName: "Taf Africa",
-    title: "Taf Africa : marketplace freelance pour l’Afrique francophone",
-    description:
-      "La marketplace qui réunit clients et freelances d'Afrique francophone.",
+    url: "/",
+    siteName: SITE_NAME,
+    title: siteTitle,
+    description: shareDescription,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Taf Africa",
-    description:
-      "La marketplace qui réunit clients et freelances d'Afrique francophone.",
+    title: siteTitle,
+    description: shareDescription,
   },
 };
 
