@@ -7,21 +7,24 @@ import {
   resolveReportAction,
   toggleBanAction,
 } from "@/app/actions/admin";
-import { resolveDisputeAction, verifyProfileAction } from "@/app/actions/v2";
+import { resolveDisputeAction, setCommissionStatusAction, verifyProfileAction } from "@/app/actions/v2";
 import { AdminClientForm, AdminProjectForm } from "@/components/admin-forms";
 import { Avatar, Card, EmptyState, Stat, StatusPill } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import {
-  getAllCreditEntries,
+  getAdminStats,
+  getAllCommissions,
   getAllDisputes,
   getAllPayments,
-  getCategories,
   getAllProjects,
   getAllReports,
   getAllUsers,
-  getAdminStats,
-  getStore,
-} from "@/lib/demo-store";
+  getCategories,
+  getCreditBalances,
+  getFreelanceProfilesByIds,
+  getProjectsByIds,
+  getUsersByIds,
+} from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +36,7 @@ const sections = {
   reports: { title: "Signalements", description: "Traitement des alertes de la communauté." },
   payments: { title: "Abonnements", description: "Abonnements, factures et renouvellements des freelances." },
   verifications: { title: "Vérifications", description: "Badges d'identité des freelances." },
+  commissions: { title: "Commissions", description: "Commissions de 4 % dues par les freelances sur les missions terminées." },
   disputes: { title: "Litiges", description: "Désaccords entre clients et freelances sur une mission." },
 } as const;
 
@@ -47,7 +51,7 @@ export default async function AdminSectionPage({
   if (!(section in sections)) notFound();
   const activeSection = section as Section;
   const user = await requireRole("admin");
-  const stats = getAdminStats();
+  const stats = await getAdminStats();
 
   return (
     <DashboardShell
@@ -70,17 +74,19 @@ export default async function AdminSectionPage({
         {activeSection === "reports" ? <ReportsSection /> : null}
         {activeSection === "payments" ? <PaymentsSection /> : null}
         {activeSection === "verifications" ? <VerificationsSection /> : null}
+        {activeSection === "commissions" ? <CommissionsSection /> : null}
         {activeSection === "disputes" ? <DisputesSection /> : null}
       </div>
     </DashboardShell>
   );
 }
 
-function CreationSection() {
-  const clients = getAllUsers()
+async function CreationSection() {
+  const [allUsers, allCategories] = await Promise.all([getAllUsers(), getCategories()]);
+  const clients = allUsers
     .filter((user) => user.role === "client")
     .map((user) => ({ id: user.id, name: user.name, email: user.email }));
-  const categories = getCategories().map((category) => ({ slug: category.slug, name: category.name }));
+  const categories = allCategories.map((category) => ({ slug: category.slug, name: category.name }));
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -102,13 +108,12 @@ function CreationSection() {
   );
 }
 
-function UsersSection({ currentAdminId }: { currentAdminId: string }) {
-  const users = getAllUsers();
-  const ledger = getAllCreditEntries();
+async function UsersSection({ currentAdminId }: { currentAdminId: string }) {
+  const [users, balances] = await Promise.all([getAllUsers(), getCreditBalances()]);
   return (
     <div className="space-y-3">
       {users.map((user) => {
-        const balance = ledger.filter((entry) => entry.userId === user.id).reduce((total, entry) => total + entry.delta, 0);
+        const balance = balances.get(user.id) ?? 0;
         return (
           <Card key={user.id}>
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -154,8 +159,8 @@ function UsersSection({ currentAdminId }: { currentAdminId: string }) {
   );
 }
 
-function ProjectsSection() {
-  const projects = getAllProjects();
+async function ProjectsSection() {
+  const projects = await getAllProjects();
   return (
     <div className="space-y-3">
       {projects.map((project) => (
@@ -184,8 +189,8 @@ function ProjectsSection() {
   );
 }
 
-function ReportsSection() {
-  const reports = getAllReports();
+async function ReportsSection() {
+  const reports = await getAllReports();
   if (reports.length === 0) {
     return <EmptyState title="Aucun signalement" description="Les signalements de la communauté apparaîtront ici." />;
   }
@@ -227,13 +232,13 @@ function ReportsSection() {
   );
 }
 
-function VerificationsSection() {
-  const users = getAllUsers().filter((user) => user.role === "freelance");
-  const profiles = getStore().freelanceProfiles;
+async function VerificationsSection() {
+  const users = (await getAllUsers()).filter((user) => user.role === "freelance");
+  const profileMap = await getFreelanceProfilesByIds(users.map((user) => user.id));
   return (
     <div className="space-y-3">
       {users.map((user) => {
-        const profile = profiles.find((item) => item.userId === user.id);
+        const profile = profileMap.get(user.id);
         return (
           <Card key={user.id}>
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -262,16 +267,16 @@ function VerificationsSection() {
   );
 }
 
-function DisputesSection() {
-  const disputes = getAllDisputes();
-  const data = getStore();
+async function DisputesSection() {
+  const disputes = await getAllDisputes();
+  const disputeProjects = await getProjectsByIds(disputes.map((dispute) => dispute.projectId));
   if (disputes.length === 0) {
     return <EmptyState title="Aucun litige" description="Les litiges ouverts apparaîtront ici." />;
   }
   return (
     <div className="space-y-3">
       {disputes.map((dispute) => {
-        const project = data.projects.find((item) => item.id === dispute.projectId);
+        const project = disputeProjects.get(dispute.projectId);
         const tone = dispute.status === "open" ? "warning" : dispute.status === "resolved" ? "success" : "neutral";
         return (
           <Card key={dispute.id}>
@@ -292,14 +297,14 @@ function DisputesSection() {
                     <input type="hidden" name="disputeId" value={dispute.id} />
                     <input type="hidden" name="status" value="resolved" />
                     <button type="submit" className="rounded-ctl bg-ink px-3.5 py-1.5 text-sm font-medium text-paper press">
-                      Libérer le paiement
+                      Marquer résolu
                     </button>
                   </form>
                   <form action={resolveDisputeAction}>
                     <input type="hidden" name="disputeId" value={dispute.id} />
                     <input type="hidden" name="status" value="rejected" />
                     <button type="submit" className="rounded-ctl border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-700 press">
-                      Rembourser
+                      Rejeter
                     </button>
                   </form>
                 </div>
@@ -312,8 +317,98 @@ function DisputesSection() {
   );
 }
 
-function PaymentsSection() {
-  const payments = getAllPayments();
+const commissionTone = { due: "warning", paid: "success", waived: "neutral" } as const;
+const commissionLabel = { due: "À régler", paid: "Réglée", waived: "Annulée" } as const;
+
+function isOverdue(status: string, dueAt: string) {
+  return status === "due" && new Date(dueAt).getTime() < Date.now();
+}
+
+async function CommissionsSection() {
+  const commissions = await getAllCommissions();
+  const [commissionProjects, freelancers] = await Promise.all([
+    getProjectsByIds(commissions.map((item) => item.projectId)),
+    getUsersByIds(commissions.map((item) => item.freelanceId)),
+  ]);
+  if (commissions.length === 0) {
+    return (
+      <EmptyState
+        title="Aucune commission"
+        description="Une commission apparaît quand un client déclare une mission terminée."
+      />
+    );
+  }
+  const due = commissions.filter((item) => item.status === "due");
+  const dueTotal = due.reduce((total, item) => total + item.amount, 0);
+  return (
+    <div className="space-y-3">
+      <p className="text-base text-ink-soft">
+        {due.length} commission{due.length > 1 ? "s" : ""} à régler, {formatMoney(dueTotal, "XAF")} au total.
+        Le règlement en ligne n&apos;est pas encore branché : marquez une commission réglée quand le freelance a payé.
+      </p>
+      {commissions.map((commission) => {
+        const project = commissionProjects.get(commission.projectId);
+        const freelance = freelancers.get(commission.freelanceId);
+        const overdue = isOverdue(commission.status, commission.dueAt);
+        return (
+          <Card key={commission.id}>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="tnum font-medium text-ink">{commission.number}</p>
+                  <StatusPill tone={overdue ? "danger" : commissionTone[commission.status]}>
+                    {overdue ? "En retard" : commissionLabel[commission.status]}
+                  </StatusPill>
+                </div>
+                <p className="mt-1 text-sm text-muted">
+                  {freelance?.name ?? "Freelance"}, « {project?.title ?? "Mission"} », mission de{" "}
+                  {formatMoney(commission.missionAmount, commission.currency)}
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  Échéance le {formatDate(commission.dueAt)}
+                  {commission.remindersSent > 0 ? `, ${commission.remindersSent} rappel${commission.remindersSent > 1 ? "s" : ""} envoyé${commission.remindersSent > 1 ? "s" : ""}` : ""}
+                  {commission.paidAt ? `, réglée le ${formatDate(commission.paidAt)}` : ""}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="tnum font-display text-lg text-ink">{formatMoney(commission.amount, commission.currency)}</p>
+                {commission.status === "due" ? (
+                  <>
+                    <form action={setCommissionStatusAction}>
+                      <input type="hidden" name="commissionId" value={commission.id} />
+                      <input type="hidden" name="status" value="paid" />
+                      <button type="submit" className="rounded-ctl bg-ink px-3.5 py-1.5 text-sm font-medium text-paper press">
+                        Marquer réglée
+                      </button>
+                    </form>
+                    <form action={setCommissionStatusAction}>
+                      <input type="hidden" name="commissionId" value={commission.id} />
+                      <input type="hidden" name="status" value="waived" />
+                      <button type="submit" className="rounded-ctl border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink press">
+                        Annuler
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <form action={setCommissionStatusAction}>
+                    <input type="hidden" name="commissionId" value={commission.id} />
+                    <input type="hidden" name="status" value="due" />
+                    <button type="submit" className="rounded-ctl border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink press">
+                      Remettre à régler
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+async function PaymentsSection() {
+  const payments = await getAllPayments();
   return (
     <div>
       <Card>
@@ -336,7 +431,7 @@ function PaymentsSection() {
               <div>
                 <p className="tnum font-medium text-ink">{formatMoney(payment.amount, payment.currency)}</p>
                 <p className="mt-1 text-sm text-muted">
-                  {payment.planCode ?? "Paiement"} · {payment.provider.replace("_", " ")} · {formatDate(payment.createdAt)}
+                  {payment.kind === "commission" ? "Commission" : payment.planCode ?? "Paiement"} · {payment.provider === "genuka" ? "Genuka Pay" : payment.provider.replace("_", " ")} · {payment.status === "succeeded" ? "payé" : payment.status === "pending" ? "en attente" : "échoué"} · {formatDate(payment.createdAt)}
                 </p>
               </div>
               <StatusPill tone={payment.status === "succeeded" ? "success" : "warning"}>{payment.status}</StatusPill>

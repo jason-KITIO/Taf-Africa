@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { addPortfolioItem, updateProfile } from "@/lib/demo-store";
+import { addPortfolioItem, updateProfile } from "@/lib/data";
 import type { ActionResult } from "@/lib/types";
 import { fieldErrors, profileSchema } from "@/lib/validators";
 
@@ -29,7 +29,7 @@ export async function updateProfileAction(
     return { ok: false, message: "Vérifiez les champs du formulaire.", fieldErrors: fieldErrors(parsed.error) };
   }
   const data = parsed.data;
-  const result = updateProfile({
+  const result = await updateProfile({
     userId: user.id,
     name: data.name,
     title: data.title,
@@ -56,7 +56,7 @@ export async function addPortfolioAction(
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   if (!title || !description) return { ok: false, message: "Renseignez un titre et une description." };
-  const item = addPortfolioItem({
+  const item = await addPortfolioItem({
     userId: user.id,
     title,
     description,

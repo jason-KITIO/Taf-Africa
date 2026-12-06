@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
-import { acceptQuote, markQuoteStudied, submitQuote } from "@/lib/demo-store";
+import { acceptQuote, markQuoteStudied, submitQuote } from "@/lib/data";
 import type { ActionResult } from "@/lib/types";
 import { fieldErrors, quoteSchema } from "@/lib/validators";
 
@@ -20,7 +20,7 @@ export async function submitQuoteAction(
   if (!parsed.success) {
     return { ok: false, message: "Vérifiez les champs de votre offre.", fieldErrors: fieldErrors(parsed.error) };
   }
-  const result = submitQuote({
+  const result = await submitQuote({
     freelanceId: user.id,
     projectId: String(formData.get("projectId") ?? ""),
     ...parsed.data,
@@ -35,13 +35,13 @@ export async function submitQuoteAction(
 
 export async function markQuoteStudiedAction(formData: FormData) {
   const user = await requireRole("client");
-  markQuoteStudied(user.id, String(formData.get("quoteId") ?? ""));
+  await markQuoteStudied(user.id, String(formData.get("quoteId") ?? ""));
   revalidatePath("/offres");
 }
 
 export async function acceptQuoteAction(formData: FormData) {
   const user = await requireRole("client");
-  acceptQuote(user.id, String(formData.get("quoteId") ?? ""));
+  await acceptQuote(user.id, String(formData.get("quoteId") ?? ""));
   revalidatePath("/offres");
   revalidatePath("/projets");
 }

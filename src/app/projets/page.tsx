@@ -5,7 +5,7 @@ import { SiteFrame } from "@/components/site-frame";
 import { Search } from "@/components/icons";
 import { SlotMeter, TextLink } from "@/components/ui";
 import { formatDate, formatMoney } from "@/lib/format";
-import { getCategories, getPublicProjects } from "@/lib/demo-store";
+import { getCategories, getPublicProjects } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 type Sort = "recent" | "budget" | "places";
@@ -31,8 +31,9 @@ export async function generateMetadata({
   searchParams: Promise<{ category?: string; q?: string }>;
 }): Promise<Metadata> {
   const { category, q } = await searchParams;
-  const name = getCategories().find((item) => item.slug === category)?.name;
-  const count = getPublicProjects().filter((project) => !name || project.categorySlug === category).length;
+  const [categories, projects] = await Promise.all([getCategories(), getPublicProjects()]);
+  const name = categories.find((item) => item.slug === category)?.name;
+  const count = projects.filter((project) => !name || project.categorySlug === category).length;
   const title = name ? `Projets freelance en ${name.toLowerCase()}` : "Projets freelance ouverts";
   const description = `${count} projet${count > 1 ? "s" : ""} publié${count > 1 ? "s" : ""} par des clients d'Afrique francophone${name ? ` en ${name.toLowerCase()}` : ""}. Budgets en FCFA, nombre d'offres limité par projet.`;
   return {
@@ -54,8 +55,7 @@ export default async function ProjetsPage({
   const params = await searchParams;
   const q = params.q?.trim() ?? "";
   const sort: Sort = params.sort === "budget" || params.sort === "places" ? params.sort : "recent";
-  const all = getPublicProjects();
-  const categories = getCategories();
+  const [all, categories] = await Promise.all([getPublicProjects(), getCategories()]);
   const category = categories.find((item) => item.slug === params.category);
 
   const needle = q.toLowerCase();

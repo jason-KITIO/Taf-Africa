@@ -15,6 +15,27 @@
       "when": 1795035118393,
       "tag": "0001_crazy_nightmare",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796566123375,
+      "tag": "0002_remove_escrow",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796566142940,
+      "tag": "0003_commissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796572565147,
+      "tag": "0004_genuka_payments",
+      "breakpoints": true
     }
   ]
 }

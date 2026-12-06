@@ -2,16 +2,18 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { PortfolioForm, ProfileForm } from "@/components/forms";
 import { Card, SectionHeading } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { getClientProfile, getFreelanceProfile, getPortfolioFor } from "@/lib/demo-store";
+import { getClientProfile, getFreelanceProfile, getPortfolioFor } from "@/lib/data";
 import { formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProfilPage() {
   const user = await requireUser();
-  const freelance = getFreelanceProfile(user.id);
-  const client = getClientProfile(user.id);
-  const portfolio = getPortfolioFor(user.id);
+  const [freelance, client, portfolio] = await Promise.all([
+    getFreelanceProfile(user.id),
+    getClientProfile(user.id),
+    getPortfolioFor(user.id),
+  ]);
 
   const values = {
     title: freelance?.title ?? "",

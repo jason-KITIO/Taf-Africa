@@ -4,7 +4,7 @@ import { SiteHeaderAuth } from "@/components/site-header-auth";
 import { Avatar } from "@/components/ui";
 import { logoutAction } from "@/app/actions/auth";
 import { getCurrentUser } from "@/lib/auth";
-import { getCreditBalance } from "@/lib/demo-store";
+import { getCreditBalance } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/types";
 
@@ -30,6 +30,7 @@ const work: Record<Role, NavItem[]> = {
     { label: "Signalements", href: "/admin/reports" },
     { label: "Abonnements", href: "/admin/payments" },
     { label: "Vérifications", href: "/admin/verifications" },
+    { label: "Commissions", href: "/admin/commissions" },
     { label: "Litiges", href: "/admin/disputes" },
   ],
 };

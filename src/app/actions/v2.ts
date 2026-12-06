@@ -3,60 +3,50 @@
 import { revalidatePath } from "next/cache";
 import { requireRole, requireUser } from "@/lib/auth";
 import {
-  fundEscrow,
+  completeMission,
   openDispute,
-  releaseEscrow,
   resolveDispute,
+  setCommissionStatus,
   setIdentityVerified,
   submitReview,
-} from "@/lib/demo-store";
+} from "@/lib/data";
 import type { ActionResult } from "@/lib/types";
 import {
+  commissionStatusSchema,
   disputeSchema,
   disputeStatusSchema,
-  escrowSchema,
   fieldErrors,
   reviewSchema,
 } from "@/lib/validators";
 
-export async function fundEscrowAction(
+/** Le client déclare la mission terminée : la commission de 4 % devient due par le freelance. */
+export async function completeMissionAction(
   _state: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
   const user = await requireUser();
-  const parsed = escrowSchema.safeParse({
-    quoteId: formData.get("quoteId"),
-    provider: formData.get("provider"),
-    phone: formData.get("phone") ?? undefined,
-  });
-  if (!parsed.success) {
-    return { ok: false, message: "Vérifiez les champs du paiement.", fieldErrors: fieldErrors(parsed.error) };
-  }
-  const result = fundEscrow(
-    user.id,
-    parsed.data.quoteId,
-    parsed.data.provider,
-    parsed.data.phone,
-  );
+  const result = await completeMission(user.id, String(formData.get("quoteId") ?? ""));
   if (result.ok) {
-    revalidatePath("/paiements");
+    revalidatePath("/offres");
+    revalidatePath("/avis");
     revalidatePath("/factures");
+    revalidatePath("/tableau-de-bord");
   }
   return result;
 }
 
-export async function releaseEscrowAction(
-  _state: ActionResult,
-  formData: FormData,
-): Promise<ActionResult> {
-  const user = await requireUser();
-  const result = releaseEscrow(user.id, String(formData.get("escrowId") ?? ""));
-  if (result.ok) {
-    revalidatePath("/paiements");
-    revalidatePath("/factures");
-    revalidatePath("/avis");
-  }
-  return result;
+export async function setCommissionStatusAction(formData: FormData) {
+  const admin = await requireRole("admin");
+  const parsed = commissionStatusSchema.safeParse(formData.get("status"));
+  if (!parsed.success) return;
+  await setCommissionStatus(
+    admin.id,
+    String(formData.get("commissionId") ?? ""),
+    parsed.data,
+    String(formData.get("note") ?? ""),
+  );
+  revalidatePath("/admin/commissions");
+  revalidatePath("/factures");
 }
 
 export async function submitReviewAction(
@@ -72,7 +62,7 @@ export async function submitReviewAction(
   if (!parsed.success) {
     return { ok: false, message: "Vérifiez votre avis.", fieldErrors: fieldErrors(parsed.error) };
   }
-  const result = submitReview(
+  const result = await submitReview(
     user.id,
     parsed.data.quoteId,
     parsed.data.rating,
@@ -98,7 +88,7 @@ export async function openDisputeAction(
   if (!parsed.success) {
     return { ok: false, message: "Vérifiez le motif du litige.", fieldErrors: fieldErrors(parsed.error) };
   }
-  const result = openDispute(
+  const result = await openDispute(
     user.id,
     parsed.data.quoteId,
     parsed.data.reason,
@@ -111,7 +101,7 @@ export async function openDisputeAction(
 export async function resolveDisputeAction(formData: FormData) {
   const admin = await requireRole("admin");
   const parsed = disputeStatusSchema.safeParse(formData.get("status"));
-  resolveDispute(
+  await resolveDispute(
     admin.id,
     String(formData.get("disputeId") ?? ""),
     parsed.success ? parsed.data : "resolved",
@@ -122,7 +112,7 @@ export async function resolveDisputeAction(formData: FormData) {
 
 export async function verifyProfileAction(formData: FormData) {
   const admin = await requireRole("admin");
-  setIdentityVerified(
+  await setIdentityVerified(
     admin.id,
     String(formData.get("userId") ?? ""),
     String(formData.get("verified") ?? "false") === "true",

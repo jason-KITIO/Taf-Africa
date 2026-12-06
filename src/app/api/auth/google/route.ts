@@ -1,30 +1,31 @@
-import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { auth, encodeSignupIntent, SIGNUP_COOKIE } from "@/lib/auth-server";
+import { APP_URL } from "@/lib/site";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-
+/**
+ * Démarre la connexion Google. Le rôle choisi (client ou freelance) et le code de parrainage
+ * voyagent dans un cookie court, lu par better-auth à la création du compte.
+ */
 export async function GET(request: Request) {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) {
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
     return NextResponse.redirect(new URL("/connexion?error=google-config", APP_URL));
   }
-
   const url = new URL(request.url);
   const role = url.searchParams.get("role") === "freelance" ? "freelance" : "client";
-  const state = `${randomUUID()}:${role}`;
-  const redirectUri = `${APP_URL}/api/auth/google/callback`;
+  const ref = url.searchParams.get("ref") ?? undefined;
 
-  const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  authUrl.searchParams.set("client_id", clientId);
-  authUrl.searchParams.set("redirect_uri", redirectUri);
-  authUrl.searchParams.set("response_type", "code");
-  authUrl.searchParams.set("scope", "openid email profile");
-  authUrl.searchParams.set("state", state);
-  authUrl.searchParams.set("prompt", "select_account");
+  const result = await auth.api.signInSocial({
+    body: { provider: "google", callbackURL: "/tableau-de-bord", errorCallbackURL: "/connexion?error=google-auth" },
+    headers: request.headers,
+    asResponse: true,
+  });
+  const location = result.headers.get("location") ?? ((await result.clone().json()) as { url?: string }).url;
+  if (!location) return NextResponse.redirect(new URL("/connexion?error=google-auth", APP_URL));
 
-  const response = NextResponse.redirect(authUrl);
-  response.cookies.set("google_oauth_state", state, {
+  const response = NextResponse.redirect(location);
+  // Recopie les cookies d'état OAuth posés par better-auth.
+  for (const cookie of result.headers.getSetCookie()) response.headers.append("set-cookie", cookie);
+  response.cookies.set(SIGNUP_COOKIE, encodeSignupIntent({ role, ref }), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

@@ -2,23 +2,25 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
+import { createClientAccount } from "@/lib/admin-accounts";
 import {
   adjustCredits,
-  createClientByAdmin,
   createProject,
-  getAllUsers,
+  findUserById,
   renewSubscriptions,
   resolveReport,
   setProjectStatus,
   setUserBanned,
-} from "@/lib/demo-store";
+} from "@/lib/data";
 import type { ActionResult } from "@/lib/types";
 import { adminClientSchema, adminProjectSchema, fieldErrors } from "@/lib/validators";
 export async function resolveReportAction(formData: FormData) {
-  await requireRole("admin");
-  resolveReport(
+  const admin = await requireRole("admin");
+  const status = String(formData.get("status") ?? "resolved");
+  await resolveReport(
     String(formData.get("reportId") ?? ""),
-    String(formData.get("status") ?? "resolved") as "resolved" | "dismissed" | "reviewing",
+    status === "dismissed" || status === "reviewing" ? status : "resolved",
+    admin.id,
   );
   revalidatePath("/admin/reports");
 }
@@ -27,16 +29,15 @@ export async function toggleBanAction(formData: FormData) {
   const admin = await requireRole("admin");
   const userId = String(formData.get("userId") ?? "");
   if (userId === admin.id) return;
-  setUserBanned(userId, String(formData.get("banned") ?? "true") === "true");
+  await setUserBanned(userId, String(formData.get("banned") ?? "true") === "true");
   revalidatePath("/admin/users");
 }
 
 export async function moderateProjectAction(formData: FormData) {
   await requireRole("admin");
-  setProjectStatus(
+  await setProjectStatus(
     String(formData.get("projectId") ?? ""),
-    String(formData.get("status") ?? "hidden") as "hidden" | "open",
-    "",
+    String(formData.get("status") ?? "hidden") === "open" ? "open" : "hidden",
   );
   revalidatePath("/admin/projects");
   revalidatePath("/projets");
@@ -44,9 +45,11 @@ export async function moderateProjectAction(formData: FormData) {
 
 export async function adjustCreditsAction(formData: FormData) {
   await requireRole("admin");
-  adjustCredits(
+  const delta = Math.trunc(Number(formData.get("delta") ?? 0));
+  if (!Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 10_000) return;
+  await adjustCredits(
     String(formData.get("userId") ?? ""),
-    Number(formData.get("delta") ?? 0),
+    delta,
     String(formData.get("note") ?? "Ajustement administrateur"),
   );
   revalidatePath("/admin/users");
@@ -54,7 +57,7 @@ export async function adjustCreditsAction(formData: FormData) {
 
 export async function renewSubscriptionsAction() {
   await requireRole("admin");
-  renewSubscriptions();
+  await renewSubscriptions();
   revalidatePath("/admin/payments");
   revalidatePath("/abonnements");
 }
@@ -73,7 +76,7 @@ export async function createClientByAdminAction(
   if (!parsed.success) {
     return { ok: false, message: "Vérifiez les champs du client.", fieldErrors: fieldErrors(parsed.error) };
   }
-  const result = createClientByAdmin(parsed.data);
+  const result = await createClientAccount(parsed.data);
   if (result.ok) {
     revalidatePath("/admin/users");
     revalidatePath("/admin/creation");
@@ -103,10 +106,10 @@ export async function createProjectByAdminAction(
   if (data.budgetMax < data.budgetMin) {
     return { ok: false, message: "Le budget maximum doit être supérieur au minimum." };
   }
-  const client = getAllUsers().find((user) => user.id === data.clientId && user.role === "client");
-  if (!client) return { ok: false, message: "Client introuvable." };
+  const client = await findUserById(data.clientId);
+  if (!client || client.role !== "client") return { ok: false, message: "Client introuvable." };
 
-  const project = createProject({
+  const project = await createProject({
     clientId: client.id,
     title: data.title,
     description: data.description,
@@ -115,7 +118,7 @@ export async function createProjectByAdminAction(
     budgetMax: data.budgetMax,
     deadlineDays: data.deadlineDays,
     skills: data.skills?.split(",").map((item) => item.trim()).filter(Boolean) ?? [],
-    attachmentNames: [],
+    attachments: [],
   });
   if (!project) return { ok: false, message: "Impossible de créer le projet." };
 

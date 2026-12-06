@@ -50,3 +50,6 @@ next-env.d.ts
 /.taste-skill/gate
 /.taste-skill/dev.log
 /.taste-skill/*.html
+/.data
+
+.vercel

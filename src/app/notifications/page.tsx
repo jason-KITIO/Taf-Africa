@@ -3,14 +3,14 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/app/actions/notifications";
 import { Card, EmptyState, StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { getNotificationsForUser } from "@/lib/demo-store";
+import { getNotificationsForUser } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {
   const user = await requireUser();
-  const notifications = getNotificationsForUser(user.id);
+  const notifications = await getNotificationsForUser(user.id);
   const unread = notifications.filter((item) => !item.readAt).length;
 
   return (

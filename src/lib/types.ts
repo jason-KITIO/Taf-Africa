@@ -4,23 +4,18 @@ export type QuoteType = "simple" | "premium";
 export type QuoteStatus = "sent" | "studied" | "accepted" | "rejected" | "withdrawn";
 export type PlanCode = "none" | "pro" | "pro_max" | "agence";
 export type PaidPlanCode = Exclude<PlanCode, "none">;
-export type PaymentProvider = "orange_money" | "mtn_momo" | "wave" | "moov_money" | "card";
-export type PaymentKind =
-  | "subscription"
-  | "escrow_funding"
-  | "escrow_release"
-  | "commission"
-  | "refund"
-  | "referral";
+export type PaymentProvider = "orange_money" | "mtn_momo" | "wave" | "moov_money" | "card" | "genuka";
+export type PaymentKind = "subscription" | "commission" | "referral";
 export type ReportStatus = "open" | "reviewing" | "resolved" | "dismissed";
-export type EscrowStatus = "funded" | "released" | "refunded" | "disputed";
+/** Commission de 4 % due par le freelance une fois la mission terminée. Taf Africa ne détient jamais l'argent de la mission. */
+export type CommissionStatus = "due" | "paid" | "waived";
 export type DisputeStatus = "open" | "reviewing" | "resolved" | "rejected";
 
 export interface User {
   id: string;
   name: string;
   email: string;
-  passwordHash: string;
+  emailVerified: boolean;
   role: Role;
   image?: string;
   banned: boolean;
@@ -84,6 +79,8 @@ export interface Project {
   deadlineDays: number;
   skills: string[];
   attachmentNames: string[];
+  /** Fichiers envoyés (phase UploadThing). Les anciens projets n'ont que des noms. */
+  attachments?: { name: string; url: string }[];
   status: ProjectStatus;
   maxQuotes: number;
   quotesCount: number;
@@ -105,6 +102,8 @@ export interface Quote {
   status: QuoteStatus;
   creditsSpent: number;
   studiedAt?: string;
+  /** Date à laquelle le client a déclaré la mission terminée. */
+  completedAt?: string;
   createdAt: string;
 }
 
@@ -169,20 +168,26 @@ export interface Invoice {
   issuedAt: string;
 }
 
-export interface Escrow {
+export interface Commission {
   id: string;
+  number: string;
   quoteId: string;
   projectId: string;
-  clientId: string;
   freelanceId: string;
+  clientId: string;
+  /** Montant de la mission convenu entre le client et le freelance. */
+  missionAmount: number;
+  /** Taux appliqué, 0.04 pour 4 %. */
+  rate: number;
   amount: number;
-  platformFee: number;
-  payout: number;
   currency: string;
-  status: EscrowStatus;
+  status: CommissionStatus;
+  dueAt: string;
+  remindersSent: number;
+  lastReminderAt?: string;
+  paidAt?: string;
+  note?: string;
   createdAt: string;
-  fundedAt?: string;
-  releasedAt?: string;
 }
 
 export interface Review {
@@ -247,7 +252,7 @@ export interface NotificationItem {
     | "quote_studied"
     | "quote_accepted"
     | "subscription"
-    | "escrow"
+    | "commission"
     | "review"
     | "dispute"
     | "referral"
@@ -284,7 +289,7 @@ export interface DemoData {
   creditLedger: CreditEntry[];
   payments: Payment[];
   invoices: Invoice[];
-  escrows: Escrow[];
+  commissions: Commission[];
   reviews: Review[];
   disputes: Dispute[];
   referrals: Referral[];

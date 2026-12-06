@@ -3,9 +3,8 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import {
-  fundEscrowAction,
+  completeMissionAction,
   openDisputeAction,
-  releaseEscrowAction,
   submitReviewAction,
 } from "@/app/actions/v2";
 import { Field, inputClass, textareaClass } from "@/components/ui";
@@ -41,36 +40,13 @@ function Notice({ state }: { state: ActionResult }) {
   );
 }
 
-export function FundEscrowForm({ quote }: { quote: Quote }) {
-  const [state, action] = useActionState(fundEscrowAction, initialState);
+export function CompleteMissionForm({ quoteId }: { quoteId: string }) {
+  const [state, action] = useActionState(completeMissionAction, initialState);
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} className="space-y-2">
       <Notice state={state} />
-      <input type="hidden" name="quoteId" value={quote.id} />
-      <Field label="Moyen de paiement" error={state.fieldErrors?.provider}>
-        <select name="provider" className={inputClass} defaultValue="orange_money">
-          <option value="orange_money">Orange Money</option>
-          <option value="mtn_momo">MTN MoMo</option>
-          <option value="wave">Wave</option>
-          <option value="moov_money">Moov Money</option>
-          <option value="card">Carte bancaire</option>
-        </select>
-      </Field>
-      <Field label="Numéro Mobile Money (facultatif)" error={state.fieldErrors?.phone}>
-        <input name="phone" className={inputClass} placeholder="+221 77 000 00 00" />
-      </Field>
-      <SubmitButton>Sécuriser {quote.price.toLocaleString("fr-FR")} {quote.currency}</SubmitButton>
-    </form>
-  );
-}
-
-export function ReleaseEscrowForm({ escrowId }: { escrowId: string }) {
-  const [state, action] = useActionState(releaseEscrowAction, initialState);
-  return (
-    <form action={action}>
-      <Notice state={state} />
-      <input type="hidden" name="escrowId" value={escrowId} />
-      <SubmitButton>Libérer les fonds</SubmitButton>
+      <input type="hidden" name="quoteId" value={quoteId} />
+      <SubmitButton>Mission terminée</SubmitButton>
     </form>
   );
 }

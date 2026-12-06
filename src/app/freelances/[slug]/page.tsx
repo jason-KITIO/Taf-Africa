@@ -4,14 +4,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteFrame } from "@/components/site-frame";
 import { Avatar, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui";
-import { getPortfolioFor, getPublicFreelances, getReviewsForFreelance, getStore } from "@/lib/demo-store";
+import { findUserById, getFreelanceProfileBySlug, getPortfolioFor, getReviewsForFreelance, getUsersByIds } from "@/lib/data";
+
+export const dynamic = "force-dynamic";
 import { formatMoney } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const profile = getPublicFreelances().find((item) => item.slug === slug);
-  if (!profile) return { title: "Profil introuvable", robots: { index: false } };
-  const name = getStore().users.find((item) => item.id === profile.userId)?.name ?? "Freelance";
+  const profile = await getFreelanceProfileBySlug(slug);
+  if (!profile || !profile.isPublic) return { title: "Profil introuvable", robots: { index: false } };
+  const name = (await findUserById(profile.userId))?.name ?? "Freelance";
   const title = `${name}, ${profile.title} à ${profile.city}`;
   const bio = profile.bio.length > 150 ? `${profile.bio.slice(0, 147).trimEnd()}…` : profile.bio;
   const description = `${profile.skills.slice(0, 4).join(", ")}. ${bio}`;
@@ -30,11 +32,15 @@ export default async function FreelanceProfilePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const profile = getPublicFreelances().find((item) => item.slug === slug);
-  if (!profile) notFound();
-  const user = getStore().users.find((item) => item.id === profile.userId);
-  const portfolio = getPortfolioFor(profile.userId);
-  const reviews = getReviewsForFreelance(profile.userId);
+  const profile = await getFreelanceProfileBySlug(slug);
+  if (!profile || !profile.isPublic) notFound();
+  const [user, portfolio, reviews] = await Promise.all([
+    findUserById(profile.userId),
+    getPortfolioFor(profile.userId),
+    getReviewsForFreelance(profile.userId),
+  ]);
+  if (!user || user.banned) notFound();
+  const reviewers = await getUsersByIds(reviews.map((review) => review.clientId));
   const rating = reviews.length
     ? Math.round((reviews.reduce((total, review) => total + review.rating, 0) / reviews.length) * 10) / 10
     : null;
@@ -101,7 +107,7 @@ export default async function FreelanceProfilePage({
                 <SectionHeading title="Avis clients" description="Laissés par des clients qui ont accepté son offre." />
                 <div className="mt-4 space-y-3">
                   {reviews.map((review) => {
-                    const client = getStore().users.find((item) => item.id === review.clientId);
+                    const client = reviewers.get(review.clientId);
                     return (
                       <Card key={review.id}>
                         <div className="flex flex-wrap items-center justify-between gap-2">

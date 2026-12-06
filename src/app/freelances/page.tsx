@@ -2,13 +2,15 @@ import Link from "next/link";
 import { SiteFrame } from "@/components/site-frame";
 import { Avatar, Card, PageHeader, StatusPill } from "@/components/ui";
 import { formatMoney } from "@/lib/format";
-import { getPublicFreelances, getStore } from "@/lib/demo-store";
+import { getPublicFreelances, getUsersByIds } from "@/lib/data";
 
 export const metadata = { title: "Annuaire des freelances" };
 
-export default function FreelancesPage() {
-  const freelances = getPublicFreelances();
-  const users = getStore().users;
+export const dynamic = "force-dynamic";
+
+export default async function FreelancesPage() {
+  const freelances = await getPublicFreelances();
+  const users = await getUsersByIds(freelances.map((profile) => profile.userId));
 
   return (
     <SiteFrame>
@@ -20,7 +22,7 @@ export default function FreelancesPage() {
         />
         <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {freelances.map((profile) => {
-            const user = users.find((item) => item.id === profile.userId);
+            const user = users.get(profile.userId);
             return (
               <Link key={profile.userId} href={`/freelances/${profile.slug}`} className="block">
                 <Card className="h-full transition hover:border-line-strong hover:shadow-lift">

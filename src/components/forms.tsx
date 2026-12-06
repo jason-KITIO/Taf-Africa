@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 
 const initialState: ActionResult = { ok: true, message: "" };
 
-const authInputClass =
+export const authInputClass =
   "min-h-12 w-full rounded-ctl border border-line-strong bg-surface px-4 py-3 text-base text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-soft)]";
 
-function SubmitButton({
+export function SubmitButton({
   children,
   className,
   disabled,
@@ -47,7 +47,7 @@ function SubmitButton({
   );
 }
 
-function Notice({ state }: { state: ActionResult }) {
+export function Notice({ state }: { state: ActionResult }) {
   if (!state.message) return null;
   return (
     <p
@@ -135,6 +135,13 @@ export function AuthForm({
           </span>
         ) : null}
       </label>
+      {mode === "login" ? (
+        <p className="-mt-2 text-right">
+          <Link href="/mot-de-passe-oublie" className="text-sm font-medium text-accent-deep hover:underline">
+            Mot de passe oublié ?
+          </Link>
+        </p>
+      ) : null}
       {mode === "register" ? (
         <fieldset>
           <legend className="text-sm font-medium text-ink">Je suis</legend>
@@ -486,25 +493,14 @@ export function SubscribeForm({ plans }: { plans: Plan[] }) {
           ))}
         </select>
       </Field>
-      <Field label="Moyen de paiement">
-        <select name="provider" className={inputClass} defaultValue="orange_money">
-          <option value="orange_money">Orange Money</option>
-          <option value="mtn_momo">MTN MoMo</option>
-          <option value="wave">Wave</option>
-          <option value="moov_money">Moov Money</option>
-          <option value="card">Carte bancaire</option>
-        </select>
-      </Field>
-      <Field label="Numéro Mobile Money" hint="Facultatif pour un paiement par carte.">
-        <input name="phone" className={inputClass} placeholder="+225 07 00 00 00 00" />
-      </Field>
       <div className="rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">
-        Montant débité : <strong className="tnum text-ink">{selected?.priceXaf.toLocaleString("fr-FR")} FCFA</strong> ·{" "}
-        <strong className="tnum text-ink">{selected?.monthlyCredits} crédits</strong> ajoutés immédiatement.
+        À payer : <strong className="tnum text-ink">{selected?.priceXaf.toLocaleString("fr-FR")} FCFA</strong> pour 30 jours ·{" "}
+        <strong className="tnum text-ink">{selected?.monthlyCredits} crédits</strong>
       </div>
-      <SubmitButton>Activer la formule</SubmitButton>
-      <p className="text-xs text-muted">
-        Mode démonstration : aucun prélèvement réel n&apos;est effectué sans opérateur configuré.
+      <SubmitButton>Payer {selected?.priceXaf.toLocaleString("fr-FR")} FCFA</SubmitButton>
+      <p className="text-[13px] leading-relaxed text-muted">
+        Vous payez sur la page sécurisée de Genuka Pay, par Mobile Money ou par carte. La formule et les crédits
+        s&apos;activent dès que le paiement est confirmé.
       </p>
     </form>
   );

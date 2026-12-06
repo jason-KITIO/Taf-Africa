@@ -2,14 +2,19 @@ import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Avatar, Card, EmptyState } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { getConversationsForUser, getMessagesForConversation, getProjectById, getStore } from "@/lib/demo-store";
+import { getConversationsForUser, getConversationSummaries, getProjectsByIds, getUsersByIds } from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function MessageriePage() {
   const user = await requireUser();
-  const conversations = getConversationsForUser(user.id);
+  const conversations = await getConversationsForUser(user.id);
+  const [projects, users, summaries] = await Promise.all([
+    getProjectsByIds(conversations.map((item) => item.projectId)),
+    getUsersByIds(conversations.map((item) => (item.clientId === user.id ? item.freelanceId : item.clientId))),
+    getConversationSummaries(conversations.map((item) => item.id), user.id),
+  ]);
 
   return (
     <DashboardShell
@@ -26,12 +31,11 @@ export default async function MessageriePage() {
       ) : (
         <div className="space-y-3">
           {conversations.map((conversation) => {
-            const project = getProjectById(conversation.projectId);
+            const project = projects.get(conversation.projectId);
             const otherId = conversation.clientId === user.id ? conversation.freelanceId : conversation.clientId;
-            const other = getStore().users.find((item) => item.id === otherId);
-            const messages = getMessagesForConversation(conversation.id);
-            const last = messages[messages.length - 1];
-            const unread = messages.filter((message) => message.senderId !== user.id && !message.readAt).length;
+            const other = users.get(otherId);
+            const last = summaries.get(conversation.id)?.last;
+            const unread = summaries.get(conversation.id)?.unread ?? 0;
 
             return (
               <Link key={conversation.id} href={`/messagerie/${conversation.id}`} className="block">

@@ -2,13 +2,13 @@ import { CopyReferralButton } from "@/components/copy-referral-button";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ButtonLink, Card, Stat } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { getReferralStats } from "@/lib/demo-store";
+import { getReferralStats } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 export default async function ParrainagePage() {
   const user = await requireUser();
-  const stats = getReferralStats(user.id);
+  const stats = await getReferralStats(user.id);
 
   return (
     <DashboardShell

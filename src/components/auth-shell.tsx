@@ -68,10 +68,14 @@ export function AuthDivider() {
   );
 }
 
-export function GoogleAuthLink({ label }: { label: string }) {
+export function GoogleAuthLink({ label, role, refCode }: { label: string; role?: "client" | "freelance"; refCode?: string }) {
+  const params = new URLSearchParams();
+  if (role) params.set("role", role);
+  if (refCode) params.set("ref", refCode);
+  const query = params.toString();
   return (
     <a
-      href="/api/auth/google"
+      href={`/api/auth/google${query ? `?${query}` : ""}`}
       className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-ctl border border-line-strong bg-surface px-5 text-[15px] font-medium text-ink press hover:border-ink"
     >
       <span>{label}</span>
@@ -92,7 +96,9 @@ export function GoogleAuthLink({ label }: { label: string }) {
   );
 }
 
+/** Visible seulement si SHOW_DEMO_ACCOUNTS=1 (développement) : ces comptes ont un mot de passe connu. */
 export function DemoAccounts() {
+  if (process.env.SHOW_DEMO_ACCOUNTS !== "1") return null;
   return (
     <div className="mt-5 rounded-panel border border-line bg-paper px-4 py-3.5">
       <p className="text-[13px] font-medium text-ink">Comptes de démonstration</p>

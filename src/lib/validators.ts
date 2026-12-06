@@ -5,6 +5,21 @@ export const loginSchema = z.object({
   password: z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères."),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1, "Lien invalide."),
+    password: z.string().min(8, "Utilisez au moins 8 caractères.").max(128),
+    confirm: z.string(),
+  })
+  .refine((value) => value.password === value.confirm, {
+    message: "Les deux mots de passe ne correspondent pas.",
+    path: ["confirm"],
+  });
+
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "Indiquez votre nom."),
   email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
@@ -36,8 +51,12 @@ export const projectSchema = z.object({
   budgetMax: z.coerce.number().int().min(0),
   deadlineDays: z.coerce.number().int().min(1).max(365),
   skills: z.string().trim().optional(),
-  attachmentNames: z.string().trim().optional(),
 });
+
+/** Fichiers déjà envoyés à UploadThing, transmis par le formulaire en JSON. */
+export const uploadedFilesSchema = z
+  .array(z.object({ name: z.string().max(200), url: z.string().url(), size: z.number().int().nonnegative().optional() }))
+  .max(5);
 
 export const adminClientSchema = z.object({
   name: z.string().trim().min(2, "Indiquez le nom du client."),
@@ -63,8 +82,10 @@ export const messageSchema = z.object({
 
 export const subscriptionSchema = z.object({
   planCode: z.enum(["pro", "pro_max", "agence"]),
-  provider: z.enum(["orange_money", "mtn_momo", "wave", "moov_money", "card"]),
-  phone: z.string().trim().max(40).optional(),
+});
+
+export const payCommissionSchema = z.object({
+  commissionId: z.string().uuid(),
 });
 
 export const reportSchema = z.object({
@@ -72,11 +93,7 @@ export const reportSchema = z.object({
   details: z.string().trim().max(1000).optional(),
 });
 
-export const escrowSchema = z.object({
-  quoteId: z.string().min(1),
-  provider: z.enum(["orange_money", "mtn_momo", "wave", "moov_money", "card"]),
-  phone: z.string().trim().max(40).optional(),
-});
+export const commissionStatusSchema = z.enum(["due", "paid", "waived"]);
 
 export const reviewSchema = z.object({
   quoteId: z.string().min(1),
