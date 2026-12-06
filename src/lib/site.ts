@@ -11,4 +11,8 @@ export const SHARE_IMAGE = {
 };
 
 /** Adresse de l'application qui tourne (liens des e-mails, callbacks d'auth). En local : http://localhost:3000. */
-export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+/** Adresse de l'application : variable explicite, sinon l'URL de la préversion Vercel, sinon le serveur local. */
+export const APP_URL = (
+  process.env.NEXT_PUBLIC_APP_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")
+).replace(/\/$/, "");
