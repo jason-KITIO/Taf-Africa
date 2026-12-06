@@ -30,6 +30,7 @@ const work: Record<Role, NavItem[]> = {
     { label: "Signalements", href: "/admin/reports" },
     { label: "Abonnements", href: "/admin/payments" },
     { label: "Vérifications", href: "/admin/verifications" },
+    { label: "Commissions", href: "/admin/commissions" },
     { label: "Litiges", href: "/admin/disputes" },
   ],
 };

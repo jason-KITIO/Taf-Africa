@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { renewSubscriptions } from "@/lib/demo-store";
+import { renewSubscriptions, sendCommissionReminders } from "@/lib/demo-store";
 
 export async function POST(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -7,5 +7,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
   const renewed = renewSubscriptions();
-  return NextResponse.json({ renewed });
+  const commissionReminders = sendCommissionReminders();
+  return NextResponse.json({ renewed, commissionReminders });
 }

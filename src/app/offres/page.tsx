@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { acceptQuoteAction, markQuoteStudiedAction } from "@/app/actions/quotes";
+import { CompleteMissionForm } from "@/components/v2-forms";
 import { Avatar, Card, EmptyState, StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import {
   getClientProfile,
+  getCommissionForQuote,
   getFreelanceProfile,
   getProjectById,
   getQuotesForClient,
@@ -13,6 +15,23 @@ import {
   getUserPlan,
 } from "@/lib/demo-store";
 import { formatDate, formatMoney } from "@/lib/format";
+import type { Quote } from "@/lib/types";
+
+function quoteLabel(quote: Quote, viewer: "client" | "freelance" | "admin") {
+  if (quote.completedAt) return { label: "Mission terminée", tone: "success" as const };
+  switch (quote.status) {
+    case "accepted":
+      return { label: "Mission en cours", tone: "success" as const };
+    case "studied":
+      return { label: "Lue par le client", tone: "info" as const };
+    case "rejected":
+      return { label: "Refusée", tone: "danger" as const };
+    case "withdrawn":
+      return { label: "Retirée", tone: "neutral" as const };
+    default:
+      return viewer === "client" ? { label: "Nouvelle", tone: "warning" as const } : { label: "Envoyée", tone: "neutral" as const };
+  }
+}
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +46,8 @@ export default async function OffresPage() {
       title={user.role === "client" ? "Offres reçues" : "Mes offres"}
       description={
         user.role === "client"
-          ? "Étudiez chaque proposition. Le freelance voit quand son offre a été lue."
-          : "Suivez vos offres simples et premium, et les réponses des clients."
+          ? "Étudiez chaque proposition. Vous réglez le freelance directement ; une fois le travail livré, déclarez la mission terminée."
+          : "Suivez vos offres et les réponses des clients. Une mission terminée donne lieu à une commission de 4 %."
       }
     >
       {quotes.length === 0 ? (
@@ -50,6 +69,8 @@ export default async function OffresPage() {
             const clientUser = project ? getStore().users.find((item) => item.id === project.clientId) : undefined;
             const clientProfile = project ? getClientProfile(project.clientId) : undefined;
             const revealClient = project ? getUserPlan(project.clientId).canSeeClient : false;
+            const status = quoteLabel(quote, user.role);
+            const commission = quote.completedAt ? getCommissionForQuote(quote.id) : undefined;
             const conversation = getStore().conversations.find(
               (item) => item.projectId === quote.projectId && item.freelanceId === quote.freelanceId,
             );
@@ -59,9 +80,7 @@ export default async function OffresPage() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill tone={quote.status === "accepted" ? "success" : quote.status === "studied" ? "info" : "warning"}>
-                        {quote.status === "studied" ? "Offre étudiée" : quote.status}
-                      </StatusPill>
+                      <StatusPill tone={status.tone}>{status.label}</StatusPill>
                       <StatusPill tone={quote.type === "premium" ? "warning" : "neutral"}>
                         {quote.type === "premium" ? "Premium · 15 crédits" : "Simple · 1 crédit"}
                       </StatusPill>
@@ -128,6 +147,21 @@ export default async function OffresPage() {
                           Marquer comme étudiée
                         </button>
                       </form>
+                    ) : null}
+                    {user.role === "client" && quote.status === "accepted" && !quote.completedAt ? (
+                      <CompleteMissionForm quoteId={quote.id} />
+                    ) : null}
+                    {user.role === "freelance" && commission ? (
+                      <Link
+                        href="/factures"
+                        className="text-[15px] font-medium text-accent-deep underline-offset-4 hover:underline"
+                      >
+                        {commission.status === "due"
+                          ? `Commission de ${formatMoney(commission.amount, commission.currency)} à régler`
+                          : commission.status === "paid"
+                            ? "Commission réglée"
+                            : "Commission annulée"}
+                      </Link>
                     ) : null}
                     {user.role === "client" && project?.status === "open" && quote.status !== "rejected" ? (
                       <form action={acceptQuoteAction}>

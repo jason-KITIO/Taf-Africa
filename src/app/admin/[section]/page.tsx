@@ -7,11 +7,12 @@ import {
   resolveReportAction,
   toggleBanAction,
 } from "@/app/actions/admin";
-import { resolveDisputeAction, verifyProfileAction } from "@/app/actions/v2";
+import { resolveDisputeAction, setCommissionStatusAction, verifyProfileAction } from "@/app/actions/v2";
 import { AdminClientForm, AdminProjectForm } from "@/components/admin-forms";
 import { Avatar, Card, EmptyState, Stat, StatusPill } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import {
+  getAllCommissions,
   getAllCreditEntries,
   getAllDisputes,
   getAllPayments,
@@ -33,6 +34,7 @@ const sections = {
   reports: { title: "Signalements", description: "Traitement des alertes de la communauté." },
   payments: { title: "Abonnements", description: "Abonnements, factures et renouvellements des freelances." },
   verifications: { title: "Vérifications", description: "Badges d'identité des freelances." },
+  commissions: { title: "Commissions", description: "Commissions de 4 % dues par les freelances sur les missions terminées." },
   disputes: { title: "Litiges", description: "Désaccords entre clients et freelances sur une mission." },
 } as const;
 
@@ -70,6 +72,7 @@ export default async function AdminSectionPage({
         {activeSection === "reports" ? <ReportsSection /> : null}
         {activeSection === "payments" ? <PaymentsSection /> : null}
         {activeSection === "verifications" ? <VerificationsSection /> : null}
+        {activeSection === "commissions" ? <CommissionsSection /> : null}
         {activeSection === "disputes" ? <DisputesSection /> : null}
       </div>
     </DashboardShell>
@@ -292,18 +295,105 @@ function DisputesSection() {
                     <input type="hidden" name="disputeId" value={dispute.id} />
                     <input type="hidden" name="status" value="resolved" />
                     <button type="submit" className="rounded-ctl bg-ink px-3.5 py-1.5 text-sm font-medium text-paper press">
-                      Libérer le paiement
+                      Marquer résolu
                     </button>
                   </form>
                   <form action={resolveDisputeAction}>
                     <input type="hidden" name="disputeId" value={dispute.id} />
                     <input type="hidden" name="status" value="rejected" />
                     <button type="submit" className="rounded-ctl border border-red-200 px-3.5 py-1.5 text-sm font-medium text-red-700 press">
-                      Rembourser
+                      Rejeter
                     </button>
                   </form>
                 </div>
               ) : null}
+            </div>
+          </Card>
+        );
+      })}
+    </div>
+  );
+}
+
+const commissionTone = { due: "warning", paid: "success", waived: "neutral" } as const;
+const commissionLabel = { due: "À régler", paid: "Réglée", waived: "Annulée" } as const;
+
+function isOverdue(status: string, dueAt: string) {
+  return status === "due" && new Date(dueAt).getTime() < Date.now();
+}
+
+function CommissionsSection() {
+  const commissions = getAllCommissions();
+  const data = getStore();
+  if (commissions.length === 0) {
+    return (
+      <EmptyState
+        title="Aucune commission"
+        description="Une commission apparaît quand un client déclare une mission terminée."
+      />
+    );
+  }
+  const due = commissions.filter((item) => item.status === "due");
+  const dueTotal = due.reduce((total, item) => total + item.amount, 0);
+  return (
+    <div className="space-y-3">
+      <p className="text-base text-ink-soft">
+        {due.length} commission{due.length > 1 ? "s" : ""} à régler, {formatMoney(dueTotal, "XAF")} au total.
+        Le règlement en ligne n&apos;est pas encore branché : marquez une commission réglée quand le freelance a payé.
+      </p>
+      {commissions.map((commission) => {
+        const project = data.projects.find((item) => item.id === commission.projectId);
+        const freelance = data.users.find((item) => item.id === commission.freelanceId);
+        const overdue = isOverdue(commission.status, commission.dueAt);
+        return (
+          <Card key={commission.id}>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="tnum font-medium text-ink">{commission.number}</p>
+                  <StatusPill tone={overdue ? "danger" : commissionTone[commission.status]}>
+                    {overdue ? "En retard" : commissionLabel[commission.status]}
+                  </StatusPill>
+                </div>
+                <p className="mt-1 text-sm text-muted">
+                  {freelance?.name ?? "Freelance"}, « {project?.title ?? "Mission"} », mission de{" "}
+                  {formatMoney(commission.missionAmount, commission.currency)}
+                </p>
+                <p className="mt-1 text-sm text-muted">
+                  Échéance le {formatDate(commission.dueAt)}
+                  {commission.remindersSent > 0 ? `, ${commission.remindersSent} rappel${commission.remindersSent > 1 ? "s" : ""} envoyé${commission.remindersSent > 1 ? "s" : ""}` : ""}
+                  {commission.paidAt ? `, réglée le ${formatDate(commission.paidAt)}` : ""}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="tnum font-display text-lg text-ink">{formatMoney(commission.amount, commission.currency)}</p>
+                {commission.status === "due" ? (
+                  <>
+                    <form action={setCommissionStatusAction}>
+                      <input type="hidden" name="commissionId" value={commission.id} />
+                      <input type="hidden" name="status" value="paid" />
+                      <button type="submit" className="rounded-ctl bg-ink px-3.5 py-1.5 text-sm font-medium text-paper press">
+                        Marquer réglée
+                      </button>
+                    </form>
+                    <form action={setCommissionStatusAction}>
+                      <input type="hidden" name="commissionId" value={commission.id} />
+                      <input type="hidden" name="status" value="waived" />
+                      <button type="submit" className="rounded-ctl border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink press">
+                        Annuler
+                      </button>
+                    </form>
+                  </>
+                ) : (
+                  <form action={setCommissionStatusAction}>
+                    <input type="hidden" name="commissionId" value={commission.id} />
+                    <input type="hidden" name="status" value="due" />
+                    <button type="submit" className="rounded-ctl border border-line-strong px-3.5 py-1.5 text-sm font-medium text-ink press">
+                      Remettre à régler
+                    </button>
+                  </form>
+                )}
+              </div>
             </div>
           </Card>
         );

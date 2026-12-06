@@ -391,7 +391,7 @@ export const plans: Plan[] = [
 ];
 
 export const pricingNote =
-  "Taf Africa prélève une commission de 4 % sur chaque mission réglée. Les abonnements sont mensuels et résiliables à tout moment.";
+  "Le freelance règle à Taf Africa une commission de 4 % une fois la mission terminée. Les abonnements sont mensuels et résiliables à tout moment.";
 
 export type Faq = { question: string; answer: string };
 

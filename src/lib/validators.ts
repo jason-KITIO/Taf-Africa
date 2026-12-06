@@ -72,11 +72,7 @@ export const reportSchema = z.object({
   details: z.string().trim().max(1000).optional(),
 });
 
-export const escrowSchema = z.object({
-  quoteId: z.string().min(1),
-  provider: z.enum(["orange_money", "mtn_momo", "wave", "moov_money", "card"]),
-  phone: z.string().trim().max(40).optional(),
-});
+export const commissionStatusSchema = z.enum(["due", "paid", "waived"]);
 
 export const reviewSchema = z.object({
   quoteId: z.string().min(1),

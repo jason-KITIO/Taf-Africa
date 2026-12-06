@@ -3,60 +3,50 @@
 import { revalidatePath } from "next/cache";
 import { requireRole, requireUser } from "@/lib/auth";
 import {
-  fundEscrow,
+  completeMission,
   openDispute,
-  releaseEscrow,
   resolveDispute,
+  setCommissionStatus,
   setIdentityVerified,
   submitReview,
 } from "@/lib/demo-store";
 import type { ActionResult } from "@/lib/types";
 import {
+  commissionStatusSchema,
   disputeSchema,
   disputeStatusSchema,
-  escrowSchema,
   fieldErrors,
   reviewSchema,
 } from "@/lib/validators";
 
-export async function fundEscrowAction(
+/** Le client déclare la mission terminée : la commission de 4 % devient due par le freelance. */
+export async function completeMissionAction(
   _state: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
   const user = await requireUser();
-  const parsed = escrowSchema.safeParse({
-    quoteId: formData.get("quoteId"),
-    provider: formData.get("provider"),
-    phone: formData.get("phone") ?? undefined,
-  });
-  if (!parsed.success) {
-    return { ok: false, message: "Vérifiez les champs du paiement.", fieldErrors: fieldErrors(parsed.error) };
-  }
-  const result = fundEscrow(
-    user.id,
-    parsed.data.quoteId,
-    parsed.data.provider,
-    parsed.data.phone,
-  );
+  const result = completeMission(user.id, String(formData.get("quoteId") ?? ""));
   if (result.ok) {
-    revalidatePath("/paiements");
+    revalidatePath("/offres");
+    revalidatePath("/avis");
     revalidatePath("/factures");
+    revalidatePath("/tableau-de-bord");
   }
   return result;
 }
 
-export async function releaseEscrowAction(
-  _state: ActionResult,
-  formData: FormData,
-): Promise<ActionResult> {
-  const user = await requireUser();
-  const result = releaseEscrow(user.id, String(formData.get("escrowId") ?? ""));
-  if (result.ok) {
-    revalidatePath("/paiements");
-    revalidatePath("/factures");
-    revalidatePath("/avis");
-  }
-  return result;
+export async function setCommissionStatusAction(formData: FormData) {
+  const admin = await requireRole("admin");
+  const parsed = commissionStatusSchema.safeParse(formData.get("status"));
+  if (!parsed.success) return;
+  setCommissionStatus(
+    admin.id,
+    String(formData.get("commissionId") ?? ""),
+    parsed.data,
+    String(formData.get("note") ?? ""),
+  );
+  revalidatePath("/admin/commissions");
+  revalidatePath("/factures");
 }
 
 export async function submitReviewAction(

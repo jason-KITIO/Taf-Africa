@@ -7,12 +7,12 @@ import type {
   ActionResult,
   ClientProfile,
   CreditEntry,
+  Commission,
+  CommissionStatus,
   DemoData,
   DisputeStatus,
-  Escrow,
   FreelanceProfile,
   Invoice,
-  Payment,
   PaymentProvider,
   PaidPlanCode,
   Plan,
@@ -436,7 +436,7 @@ function buildSeed(): DemoData {
       { id: "invoice_1", paymentId: "payment_client", number: "FA-2026-000001", amount: 21000, currency: "XAF", issuedAt: now(-12) },
       { id: "invoice_2", paymentId: "payment_freelance", number: "FA-2026-000002", amount: 39300, currency: "XAF", issuedAt: now(-10) },
     ],
-    escrows: [],
+    commissions: [],
     reviews: [],
     disputes: [],
     referrals: [
@@ -533,7 +533,18 @@ function buildSeed(): DemoData {
 }
 
 function normalize(data: DemoData): DemoData {
-  data.escrows ??= [];
+  // Le séquestre a été retiré : Taf Africa ne détient jamais l'argent des missions.
+  delete (data as unknown as { escrows?: unknown }).escrows;
+  data.commissions ??= [];
+  data.payments = data.payments.filter((payment) => {
+    const kind = payment.kind as string;
+    return kind !== "escrow_funding" && kind !== "escrow_release" && kind !== "refund";
+  });
+  const paymentIds = new Set(data.payments.map((payment) => payment.id));
+  data.invoices = data.invoices.filter((invoice) => paymentIds.has(invoice.paymentId));
+  for (const notification of data.notifications) {
+    if ((notification.type as string) === "escrow") notification.type = "commission";
+  }
   data.reviews ??= [];
   data.disputes ??= [];
   data.referrals ??= [];
@@ -1452,59 +1463,38 @@ export function getAllCreditEntries(): CreditEntry[] {
   return getStore().creditLedger;
 }
 
-function addPaymentRecord(
-  data: DemoData,
-  input: {
-    userId: string;
-    provider: PaymentProvider;
-    kind: Payment["kind"];
-    quoteId?: string;
-    amount: number;
-    currency: string;
-    phone?: string;
-  },
-) {
-    const payment: Payment = {
-      id: newId("payment"),
-      userId: input.userId,
-      provider: input.provider,
-    kind: input.kind,
-    quoteId: input.quoteId,
-    phone: input.phone,
-    amount: input.amount,
-    currency: input.currency,
-    status: "succeeded",
-    createdAt: now(),
-    paidAt: now(),
-  };
-  data.payments.push(payment);
-  data.invoices.push({
-    id: newId("invoice"),
-    paymentId: payment.id,
-    number: `FA-${new Date().getFullYear()}-${String(data.invoices.length + 1).padStart(6, "0")}`,
-    amount: payment.amount,
-    currency: payment.currency,
-    issuedAt: now(),
-  });
-  return payment;
-}
+export const COMMISSION_RATE = 0.04;
+/** Délai de règlement de la commission après la fin de la mission. */
+export const COMMISSION_DELAY_DAYS = 7;
+/** Intervalle entre deux rappels, et nombre maximum de rappels. */
+const REMINDER_INTERVAL_DAYS = 7;
+const MAX_REMINDERS = 4;
 
-export function getEscrowsForUser(userId: string) {
+export function getCommissionsForFreelance(freelanceId: string) {
   return getStore()
-    .escrows.filter((escrow) => escrow.clientId === userId || escrow.freelanceId === userId)
+    .commissions.filter((commission) => commission.freelanceId === freelanceId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export function getEscrowForQuote(quoteId: string) {
-  return getStore().escrows.find((escrow) => escrow.quoteId === quoteId);
+export function getCommissionForQuote(quoteId: string) {
+  return getStore().commissions.find((commission) => commission.quoteId === quoteId);
 }
 
-export function fundEscrow(
-  clientId: string,
-  quoteId: string,
-  provider: PaymentProvider,
-  phone?: string,
-): ActionResult {
+export function getAllCommissions() {
+  return [...getStore().commissions].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function getCommissionDueTotal(freelanceId: string) {
+  return getStore()
+    .commissions.filter((commission) => commission.freelanceId === freelanceId && commission.status === "due")
+    .reduce((total, commission) => total + commission.amount, 0);
+}
+
+/**
+ * Le client déclare la mission terminée. Le client a payé le freelance directement :
+ * Taf Africa ne fait que constater la fin de mission et demande au freelance sa commission.
+ */
+export function completeMission(clientId: string, quoteId: string): ActionResult {
   return mutate((data) => {
     const quote = data.quotes.find((item) => item.id === quoteId);
     if (!quote) return { ok: false, message: "Offre introuvable." };
@@ -1513,89 +1503,37 @@ export function fundEscrow(
       return { ok: false, message: "Action non autorisée." };
     }
     if (quote.status !== "accepted") {
-      return { ok: false, message: "Acceptez d'abord l'offre avant de sécuriser les fonds." };
+      return { ok: false, message: "Seule une offre acceptée peut être terminée." };
     }
-    if (data.escrows.some((item) => item.quoteId === quoteId)) {
-      return { ok: false, message: "Cette mission est déjà financée." };
+    if (quote.completedAt) return { ok: false, message: "Cette mission est déjà terminée." };
+    if (data.disputes.some((item) => item.quoteId === quoteId && item.status === "open")) {
+      return { ok: false, message: "Un litige est en cours sur cette mission. Attendez sa résolution." };
     }
-    const platformFee = Math.round(quote.price * 0.04);
-    const escrow: Escrow = {
-      id: newId("escrow"),
+    quote.completedAt = now();
+    const amount = Math.round(quote.price * COMMISSION_RATE);
+    const commission: Commission = {
+      id: newId("commission"),
+      number: `COM-${new Date().getFullYear()}-${String(data.commissions.length + 1).padStart(6, "0")}`,
       quoteId,
       projectId: project.id,
-      clientId,
       freelanceId: quote.freelanceId,
-      amount: quote.price,
-      platformFee,
-      payout: quote.price - platformFee,
+      clientId,
+      missionAmount: quote.price,
+      rate: COMMISSION_RATE,
+      amount,
       currency: quote.currency,
-      status: "funded",
+      status: "due",
+      dueAt: now(COMMISSION_DELAY_DAYS),
+      remindersSent: 0,
       createdAt: now(),
-      fundedAt: now(),
     };
-    data.escrows.push(escrow);
-    addPaymentRecord(data, {
-      userId: clientId,
-      provider,
-      kind: "escrow_funding",
-      quoteId,
-      amount: quote.price,
-      currency: quote.currency,
-      phone,
-    });
+    data.commissions.push(commission);
     addNotification(
       data,
       quote.freelanceId,
-      "escrow",
-      "Mission financée",
-      `Les fonds de « ${project.title} » sont sécurisés par Taf Africa.`,
-      "/paiements",
-    );
-    addNotification(
-      data,
-      clientId,
-      "escrow",
-      "Paiement sécurisé",
-      `Votre paiement de ${quote.price} ${quote.currency} est bloqué jusqu'à la livraison.`,
-      "/paiements",
-    );
-    return { ok: true, message: "Fonds sécurisés. La commission de 4 % est calculée à la libération." };
-  });
-}
-
-export function releaseEscrow(
-  clientId: string,
-  escrowId: string,
-): ActionResult {
-  return mutate((data) => {
-    const escrow = data.escrows.find((item) => item.id === escrowId);
-    if (!escrow || escrow.clientId !== clientId) {
-      return { ok: false, message: "Action non autorisée." };
-    }
-    if (escrow.status !== "funded") {
-      return { ok: false, message: "Cette mission ne peut plus être libérée." };
-    }
-    const dispute = data.disputes.find(
-      (item) => item.quoteId === escrow.quoteId && item.status === "open",
-    );
-    if (dispute) return { ok: false, message: "Résolvez le litige avant de libérer les fonds." };
-    escrow.status = "released";
-    escrow.releasedAt = now();
-    const project = data.projects.find((item) => item.id === escrow.projectId);
-    addPaymentRecord(data, {
-      userId: escrow.freelanceId,
-      provider: "card",
-      kind: "escrow_release",
-      quoteId: escrow.quoteId,
-      amount: escrow.payout,
-      currency: escrow.currency,
-    });
-    addNotification(
-      data,
-      escrow.freelanceId,
-      "escrow",
-      "Paiement libéré",
-      `${escrow.payout} ${escrow.currency} vous ont été versés pour « ${project?.title ?? "la mission"} ».`,
+      "commission",
+      "Mission terminée",
+      `Le client a clôturé « ${project.title} ». Commission Taf Africa de ${amount} ${quote.currency} à régler sous ${COMMISSION_DELAY_DAYS} jours.`,
       "/factures",
     );
     addNotification(
@@ -1603,10 +1541,74 @@ export function releaseEscrow(
       clientId,
       "review",
       "Mission terminée",
-      "Laissez un avis au freelance pour clôturer la mission.",
+      "Laissez un avis au freelance pour aider les autres clients.",
       "/avis",
     );
-    return { ok: true, message: "Fonds libérés au freelance, commission de 4 % retenue." };
+    return { ok: true, message: "Mission terminée. Vous pouvez maintenant laisser un avis." };
+  });
+}
+
+export function setCommissionStatus(
+  adminId: string,
+  commissionId: string,
+  status: CommissionStatus,
+  note?: string,
+): ActionResult {
+  return mutate((data) => {
+    const admin = data.users.find((user) => user.id === adminId);
+    if (!admin || admin.role !== "admin") return { ok: false, message: "Action réservée aux administrateurs." };
+    const commission = data.commissions.find((item) => item.id === commissionId);
+    if (!commission) return { ok: false, message: "Commission introuvable." };
+    commission.status = status;
+    commission.paidAt = status === "paid" ? now() : undefined;
+    if (note?.trim()) commission.note = note.trim();
+    if (status !== "due") {
+      addNotification(
+        data,
+        commission.freelanceId,
+        "commission",
+        status === "paid" ? "Commission réglée" : "Commission annulée",
+        status === "paid"
+          ? `Merci, la commission ${commission.number} est réglée.`
+          : `La commission ${commission.number} a été annulée par Taf Africa.`,
+        "/factures",
+      );
+    }
+    return { ok: true, message: "Commission mise à jour." };
+  });
+}
+
+/**
+ * Rappels des commissions impayées. Pas de blocage du compte : uniquement des rappels,
+ * le premier à l'échéance puis tous les 7 jours, 4 au maximum. Appelé par la tâche planifiée.
+ */
+export function sendCommissionReminders(at = Date.now()) {
+  return mutate((data) => {
+    let sent = 0;
+    for (const commission of data.commissions) {
+      if (commission.status !== "due") continue;
+      if (commission.remindersSent >= MAX_REMINDERS) continue;
+      if (new Date(commission.dueAt).getTime() > at) continue;
+      if (
+        commission.lastReminderAt &&
+        at - new Date(commission.lastReminderAt).getTime() < REMINDER_INTERVAL_DAYS * DAY
+      ) {
+        continue;
+      }
+      commission.remindersSent += 1;
+      commission.lastReminderAt = new Date(at).toISOString();
+      const project = data.projects.find((item) => item.id === commission.projectId);
+      addNotification(
+        data,
+        commission.freelanceId,
+        "commission",
+        "Rappel : commission à régler",
+        `${commission.amount} ${commission.currency} restent dus pour « ${project?.title ?? "votre mission"} » (${commission.number}).`,
+        "/factures",
+      );
+      sent += 1;
+    }
+    return sent;
   });
 }
 
@@ -1622,6 +1624,9 @@ export function submitReview(
     const project = data.projects.find((item) => item.id === quote.projectId);
     if (!project || project.clientId !== clientId) {
       return { ok: false, message: "Action non autorisée." };
+    }
+    if (!quote.completedAt) {
+      return { ok: false, message: "Terminez d'abord la mission pour laisser un avis." };
     }
     if (data.reviews.some((item) => item.quoteId === quoteId)) {
       return { ok: false, message: "Vous avez déjà laissé un avis sur cette mission." };
@@ -1681,8 +1686,6 @@ export function openDispute(
       status: "open",
       createdAt: now(),
     });
-    const escrow = data.escrows.find((item) => item.quoteId === quoteId);
-    if (escrow) escrow.status = "disputed";
     for (const admin of data.users.filter((user) => user.role === "admin")) {
       addNotification(
         data,
@@ -1728,30 +1731,6 @@ export function resolveDispute(
     if (!dispute) return { ok: false, message: "Litige introuvable." };
     dispute.status = status;
     dispute.resolvedAt = now();
-    const escrow = data.escrows.find((item) => item.quoteId === dispute.quoteId);
-    if (escrow && status === "resolved") {
-      escrow.status = "released";
-      escrow.releasedAt = now();
-      addPaymentRecord(data, {
-        userId: escrow.freelanceId,
-        provider: "card",
-        kind: "escrow_release",
-        quoteId: escrow.quoteId,
-        amount: escrow.payout,
-        currency: escrow.currency,
-      });
-    }
-    if (escrow && status === "rejected") {
-      escrow.status = "refunded";
-      addPaymentRecord(data, {
-        userId: escrow.clientId,
-        provider: "card",
-        kind: "refund",
-        quoteId: escrow.quoteId,
-        amount: escrow.amount,
-        currency: escrow.currency,
-      });
-    }
     addNotification(
       data,
       dispute.openedBy,

@@ -6,6 +6,7 @@ import {
   findUserById,
   getAdminStats,
   getConversationsForUser,
+  getCommissionsForFreelance,
   getCreditBalance,
   getCreditEntries,
   getMessagesForConversation,
@@ -177,6 +178,8 @@ export default async function DashboardPage() {
       .filter((project) => project.quotesCount < project.maxQuotes && !quotes.some((quote) => quote.projectId === project.id))
       .slice(0, 4);
     const entries = getCreditEntries(user.id).slice(0, 4);
+    const dueCommissions = getCommissionsForFreelance(user.id).filter((item) => item.status === "due");
+    const dueTotal = dueCommissions.reduce((total, item) => total + item.amount, 0);
 
     return (
       <DashboardShell
@@ -195,6 +198,20 @@ export default async function DashboardPage() {
               )}
             </Panel>
 
+            <div className="space-y-6">
+            {dueCommissions.length > 0 ? (
+              <Panel title="Commission à régler">
+                <div className="px-5 py-5">
+                  <p className="tnum font-display text-[32px] leading-none text-ink">
+                    {formatMoney(dueTotal, dueCommissions[0].currency)}
+                  </p>
+                  <p className="mt-3 text-base text-ink-soft">
+                    4 % sur {plural(dueCommissions.length, "mission terminée", "missions terminées")}.
+                  </p>
+                  <TextLink href="/factures" className="mt-2">Voir le détail</TextLink>
+                </div>
+              </Panel>
+            ) : null}
             <Panel title="Crédits">
               <div className="px-5 py-5">
                 <p className="tnum font-display text-[56px] leading-none text-ink">{credits}</p>
@@ -214,6 +231,7 @@ export default async function DashboardPage() {
                 </div>
               ))}
             </Panel>
+            </div>
           </div>
 
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-2">

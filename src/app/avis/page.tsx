@@ -14,6 +14,7 @@ export default async function AvisPage() {
     ? data.quotes.filter(
         (quote) =>
           quote.status === "accepted" &&
+          Boolean(quote.completedAt) &&
           !data.reviews.some((review) => review.quoteId === quote.id) &&
           data.projects.find((project) => project.id === quote.projectId)?.clientId === user.id,
       )
@@ -27,7 +28,7 @@ export default async function AvisPage() {
       user={{ name: user.name, role: user.role }}
       active="/avis"
       title="Avis et réputation"
-      description="Vous pouvez noter un freelance dès que vous avez accepté son offre."
+      description="Vous pouvez noter un freelance une fois la mission terminée."
     >
       {toReview.length ? (
         <section>
@@ -56,7 +57,7 @@ export default async function AvisPage() {
           <div className="mt-4">
             <EmptyState
               title="Aucun avis pour le moment"
-              description="Les avis apparaissent ici une fois une offre acceptée."
+              description="Les avis apparaissent ici une fois une mission terminée."
             />
           </div>
         ) : (

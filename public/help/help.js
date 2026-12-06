@@ -4,7 +4,7 @@
 const replies = [
   [/(publier|projet|client|devis|besoin|recrut)/, "Publier un projet est gratuit. Décrivez le travail, le budget et le délai : les freelances vous envoient leurs offres, 5 à 10 au maximum par projet."],
   [/(payer|paiement|mobile money|wave|orange|mtn|carte|stripe|moov|argent|réglement|règlement)/, "Le client règle le freelance directement, aux conditions fixées ensemble dans la messagerie. Taf Africa ne garde pas l’argent des missions. Les crédits et abonnements des freelances se paient par Mobile Money ou carte."],
-  [/(commission|frais)/, "Taf Africa prend une commission de 4 % sur une mission conclue. Publier et consulter les projets reste gratuit."],
+  [/(commission|frais)/, "Une fois la mission terminée, le freelance règle à Taf Africa une commission de 4 % du montant convenu. Le client paie le freelance directement. Publier et consulter les projets reste gratuit."],
   [/(freelance|mission|talent|travail|candidat|postuler)/, "Créez votre profil gratuitement, puis postulez avec des crédits ou un abonnement. Aucune société n’est demandée."],
   [/(tarif|prix|abonnement|coût|credit|crédit|combien)/, "Consulter et publier est gratuit. Côté freelance : Pro à 31,90 €, Pro Max à 59,90 € et Agence à 109,90 € par mois."],
   [/(société|entreprise|statut|auto|indépendant|informel)/, "Aucune société n’est demandée. Une vérification d’identité suffit pour postuler."],
