@@ -60,6 +60,13 @@
   --display-tracking-xl: -0.04em;
   --display-stretch: 96%;
 }
+/* Fin de page sur ordinateur : le titre à gauche, le bouton à droite, au lieu d'un bouton sur toute la largeur.
+   Le téléphone garde la pile actuelle (titre, texte, bouton pleine largeur). */
+@media (min-width: 768px) {
+  .closing__cta.close--type { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: var(--s-8); }
+  .closing__cta.close--type > .section-head { flex: 1 1 auto; min-width: 0; }
+  .closing__cta.close--type > .btn--xl.btn--wide { flex: 0 0 auto; align-self: flex-end; width: auto; min-width: 300px; gap: var(--s-6); }
+}
 </style>
 <link rel="stylesheet" href="/assets/ui/base.css">
 <link rel="stylesheet" href="/assets/ui/window/fragment.css">
@@ -459,7 +466,7 @@
       <div class="section-head">
         <h2 id="close-h">Votre projet publié en 5 minutes</h2>
         <p>Gratuit pour le client. Le freelance règle 4 % de commission une fois la mission terminée.</p>
-      </div>
+      </div>  
       <a class="btn btn--primary btn--xl btn--wide" href="/projets/nouveau">Publier un projet<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <div class="closing__links">
