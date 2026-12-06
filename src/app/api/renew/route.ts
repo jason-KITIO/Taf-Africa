@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { renewSubscriptions, sendCommissionReminders } from "@/lib/data";
+import { reconcilePendingPayments, renewSubscriptions, sendCommissionReminders } from "@/lib/data";
 import { sendCommissionReminderEmail } from "@/lib/email";
 
 /** Tâche quotidienne : renouvellement des abonnements et rappels de commission. Protégée par CRON_SECRET. */
@@ -8,6 +8,8 @@ export async function POST(request: Request) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
+  // D'abord les paiements en suspens (webhook perdu) : une commission payée ne doit pas recevoir de rappel.
+  const payments = await reconcilePendingPayments();
   const renewed = await renewSubscriptions();
   const reminders = await sendCommissionReminders();
   // Un e-mail qui échoue ne doit pas empêcher les autres : le rappel reste noté en base.
@@ -24,5 +26,5 @@ export async function POST(request: Request) {
     ),
   );
   const failed = emails.filter((result) => result.status === "rejected").length;
-  return NextResponse.json({ renewed, commissionReminders: reminders.length, emailsFailed: failed });
+  return NextResponse.json({ payments, renewed, commissionReminders: reminders.length, emailsFailed: failed });
 }

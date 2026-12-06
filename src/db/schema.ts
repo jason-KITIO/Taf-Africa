@@ -77,6 +77,7 @@ export const paymentProvider = pgEnum("payment_provider", [
   "moov_money",
   "stripe",
   "card",
+  "genuka",
 ]);
 export const paymentStatus = pgEnum("payment_status", [
   "pending",
@@ -457,6 +458,10 @@ export const payments = pgTable(
       .references(() => user.id),
     subscriptionId: uuid("subscription_id").references(() => subscriptions.id),
     quoteId: uuid("quote_id").references(() => quotes.id),
+    // Ce que le paiement règle, fixé à la création : la formule choisie ou la commission.
+    planId: uuid("plan_id").references(() => plans.id),
+    commissionId: uuid("commission_id").references(() => commissions.id),
+    checkoutUrl: text("checkout_url"),
     kind: paymentKind("kind").default("subscription").notNull(),
     provider: paymentProvider("provider").notNull(),
     providerRef: text("provider_ref").unique(),
@@ -472,6 +477,7 @@ export const payments = pgTable(
   (t) => [
     index("payments_user_idx").on(t.userId, t.createdAt),
     index("payments_status_idx").on(t.status),
+    index("payments_commission_idx").on(t.commissionId),
   ],
 );
 

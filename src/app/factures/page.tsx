@@ -1,4 +1,5 @@
 import { DashboardShell } from "@/components/dashboard-shell";
+import { PayCommissionButton } from "@/components/payment-forms";
 import { EmptyState, Panel, StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import {
@@ -21,6 +22,7 @@ const providerLabel: Record<string, string> = {
   wave: "Wave",
   moov_money: "Moov Money",
   card: "Carte bancaire",
+  genuka: "Genuka Pay",
 };
 
 function commissionState(commission: Commission) {
@@ -63,8 +65,8 @@ export default async function FacturesPage() {
               {due.length > 0 ? (
                 <p className="mt-3 text-base text-ink">
                   Reste à régler :{" "}
-                  <span className="tnum font-medium">{formatMoney(dueTotal, due[0].currency)}</span>. Le règlement en
-                  ligne n&apos;est pas encore ouvert : l&apos;équipe Taf Africa vous contacte pour le paiement.
+                  <span className="tnum font-medium">{formatMoney(dueTotal, due[0].currency)}</span>. Réglez chaque
+                  commission en ligne, par Mobile Money ou par carte.
                 </p>
               ) : null}
             </div>
@@ -91,6 +93,7 @@ export default async function FacturesPage() {
                     <div className="flex items-center gap-3 sm:justify-end">
                       <span className="tnum text-base text-ink">{formatMoney(commission.amount, commission.currency)}</span>
                       <StatusPill tone={state.tone}>{state.label}</StatusPill>
+                      {commission.status === "due" ? <PayCommissionButton commissionId={commission.id} /> : null}
                     </div>
                   </div>
                 );

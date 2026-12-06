@@ -4,7 +4,7 @@ export type QuoteType = "simple" | "premium";
 export type QuoteStatus = "sent" | "studied" | "accepted" | "rejected" | "withdrawn";
 export type PlanCode = "none" | "pro" | "pro_max" | "agence";
 export type PaidPlanCode = Exclude<PlanCode, "none">;
-export type PaymentProvider = "orange_money" | "mtn_momo" | "wave" | "moov_money" | "card";
+export type PaymentProvider = "orange_money" | "mtn_momo" | "wave" | "moov_money" | "card" | "genuka";
 export type PaymentKind = "subscription" | "commission" | "referral";
 export type ReportStatus = "open" | "reviewing" | "resolved" | "dismissed";
 /** Commission de 4 % due par le freelance une fois la mission terminée. Taf Africa ne détient jamais l'argent de la mission. */

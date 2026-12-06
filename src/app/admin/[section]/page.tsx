@@ -431,7 +431,7 @@ async function PaymentsSection() {
               <div>
                 <p className="tnum font-medium text-ink">{formatMoney(payment.amount, payment.currency)}</p>
                 <p className="mt-1 text-sm text-muted">
-                  {payment.planCode ?? "Paiement"} · {payment.provider.replace("_", " ")} · {formatDate(payment.createdAt)}
+                  {payment.kind === "commission" ? "Commission" : payment.planCode ?? "Paiement"} · {payment.provider === "genuka" ? "Genuka Pay" : payment.provider.replace("_", " ")} · {payment.status === "succeeded" ? "payé" : payment.status === "pending" ? "en attente" : "échoué"} · {formatDate(payment.createdAt)}
                 </p>
               </div>
               <StatusPill tone={payment.status === "succeeded" ? "success" : "warning"}>{payment.status}</StatusPill>

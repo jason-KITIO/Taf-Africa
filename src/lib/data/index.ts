@@ -9,3 +9,4 @@ export * from "./missions";
 export * from "./projects";
 export * from "./users";
 export { slugify } from "./core";
+export * from "./payments";

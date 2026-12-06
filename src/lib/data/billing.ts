@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
-import type { ActionResult, Invoice, PaidPlanCode, PaymentProvider, Plan, Subscription } from "@/lib/types";
+import type { ActionResult, Invoice, PaidPlanCode, Plan, Subscription } from "@/lib/types";
 import {
   daysFromNow,
   db,
@@ -81,75 +81,50 @@ export async function lockUser(conn: Db, userId: string) {
 }
 
 /**
- * Active une formule. Le paiement réel n'est pas encore branché (phase paiement à venir) :
- * l'abonnement s'active et une facture est émise, comme avant.
+ * Active une formule payée. Appelée uniquement dans la transaction qui confirme le paiement
+ * (voir payments.ts) : la formule n'existe jamais sans paiement réussi.
  */
-export async function subscribeUser(input: {
-  userId: string;
-  planCode: PaidPlanCode;
-  provider: PaymentProvider;
-  phone?: string;
-}): Promise<ActionResult> {
-  return db.transaction(async (tx) => {
-    const [plan] = await tx.select().from(s.plans).where(eq(s.plans.code, input.planCode)).limit(1);
-    if (!plan) return { ok: false, message: "Formule introuvable." };
-    await lockUser(tx, input.userId);
-    await tx
-      .update(s.subscriptions)
-      .set({ status: "canceled", cancelAtPeriodEnd: true, canceledAt: new Date() })
-      .where(and(eq(s.subscriptions.userId, input.userId), eq(s.subscriptions.status, "active")));
-    const [subscription] = await tx
-      .insert(s.subscriptions)
-      .values({
-        userId: input.userId,
-        planId: plan.id,
-        status: "active",
-        currentPeriodStart: new Date(),
-        currentPeriodEnd: daysFromNow(30),
-      })
-      .returning();
-    const balance = await getCreditBalance(input.userId, tx);
-    if (balance > 0) {
-      await tx.insert(s.creditLedger).values({
-        userId: input.userId,
-        subscriptionId: subscription.id,
-        delta: -balance,
-        reason: "expiry",
-        note: "Crédits non utilisés expirés",
-      });
-    }
+export async function activateSubscription(
+  tx: Db,
+  input: { userId: string; plan: typeof s.plans.$inferSelect; paymentId: string },
+) {
+  const { userId, plan, paymentId } = input;
+  await lockUser(tx, userId);
+  await tx
+    .update(s.subscriptions)
+    .set({ status: "canceled", cancelAtPeriodEnd: true, canceledAt: new Date() })
+    .where(and(eq(s.subscriptions.userId, userId), eq(s.subscriptions.status, "active")));
+  const [subscription] = await tx
+    .insert(s.subscriptions)
+    .values({ userId, planId: plan.id, status: "active", currentPeriodStart: new Date(), currentPeriodEnd: daysFromNow(30) })
+    .returning();
+  const balance = await getCreditBalance(userId, tx);
+  if (balance > 0) {
     await tx.insert(s.creditLedger).values({
-      userId: input.userId,
+      userId,
       subscriptionId: subscription.id,
-      delta: plan.monthlyCredits,
-      reason: "plan_renewal",
-      note: `Activation ${plan.name}`,
+      delta: -balance,
+      reason: "expiry",
+      note: "Crédits non utilisés expirés",
     });
-    const [payment] = await tx
-      .insert(s.payments)
-      .values({
-        userId: input.userId,
-        subscriptionId: subscription.id,
-        kind: "subscription",
-        provider: input.provider,
-        phone: input.phone,
-        amount: plan.priceXaf,
-        currency: "XAF",
-        status: "succeeded",
-        paidAt: new Date(),
-      })
-      .returning();
-    await tx.insert(s.invoices).values({ paymentId: payment.id, number: await nextNumber(tx, "FA", s.invoices) });
-    await notify(
-      tx,
-      input.userId,
-      "subscription",
-      "Abonnement activé",
-      `Votre formule ${plan.name} est active avec ${plan.monthlyCredits} crédits.`,
-      "/factures",
-    );
-    return { ok: true, message: `Formule ${plan.name} activée. ${plan.monthlyCredits} crédits ajoutés.` };
+  }
+  await tx.insert(s.creditLedger).values({
+    userId,
+    subscriptionId: subscription.id,
+    delta: plan.monthlyCredits,
+    reason: "plan_renewal",
+    note: `Activation ${plan.name}`,
   });
+  await tx.update(s.payments).set({ subscriptionId: subscription.id }).where(eq(s.payments.id, paymentId));
+  await tx.insert(s.invoices).values({ paymentId, number: await nextNumber(tx, "FA", s.invoices) });
+  await notify(
+    tx,
+    userId,
+    "subscription",
+    "Abonnement activé",
+    `Paiement reçu. Votre formule ${plan.name} est active avec ${plan.monthlyCredits} crédits.`,
+    "/factures",
+  );
 }
 
 export async function cancelSubscription(userId: string): Promise<ActionResult> {

@@ -82,8 +82,10 @@ export const messageSchema = z.object({
 
 export const subscriptionSchema = z.object({
   planCode: z.enum(["pro", "pro_max", "agence"]),
-  provider: z.enum(["orange_money", "mtn_momo", "wave", "moov_money", "card"]),
-  phone: z.string().trim().max(40).optional(),
+});
+
+export const payCommissionSchema = z.object({
+  commissionId: z.string().uuid(),
 });
 
 export const reportSchema = z.object({

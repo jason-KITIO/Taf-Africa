@@ -493,25 +493,14 @@ export function SubscribeForm({ plans }: { plans: Plan[] }) {
           ))}
         </select>
       </Field>
-      <Field label="Moyen de paiement">
-        <select name="provider" className={inputClass} defaultValue="orange_money">
-          <option value="orange_money">Orange Money</option>
-          <option value="mtn_momo">MTN MoMo</option>
-          <option value="wave">Wave</option>
-          <option value="moov_money">Moov Money</option>
-          <option value="card">Carte bancaire</option>
-        </select>
-      </Field>
-      <Field label="Numéro Mobile Money" hint="Facultatif pour un paiement par carte.">
-        <input name="phone" className={inputClass} placeholder="+225 07 00 00 00 00" />
-      </Field>
       <div className="rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">
-        Montant débité : <strong className="tnum text-ink">{selected?.priceXaf.toLocaleString("fr-FR")} FCFA</strong> ·{" "}
-        <strong className="tnum text-ink">{selected?.monthlyCredits} crédits</strong> ajoutés immédiatement.
+        À payer : <strong className="tnum text-ink">{selected?.priceXaf.toLocaleString("fr-FR")} FCFA</strong> pour 30 jours ·{" "}
+        <strong className="tnum text-ink">{selected?.monthlyCredits} crédits</strong>
       </div>
-      <SubmitButton>Activer la formule</SubmitButton>
-      <p className="text-xs text-muted">
-        Mode démonstration : aucun prélèvement réel n&apos;est effectué sans opérateur configuré.
+      <SubmitButton>Payer {selected?.priceXaf.toLocaleString("fr-FR")} FCFA</SubmitButton>
+      <p className="text-[13px] leading-relaxed text-muted">
+        Vous payez sur la page sécurisée de Genuka Pay, par Mobile Money ou par carte. La formule et les crédits
+        s&apos;activent dès que le paiement est confirmé.
       </p>
     </form>
   );

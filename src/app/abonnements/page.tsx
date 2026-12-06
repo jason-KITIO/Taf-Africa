@@ -65,7 +65,7 @@ export default async function AbonnementsPage() {
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>
           <h2 className="text-lg font-medium text-ink">Activer une formule</h2>
-          <p className="mt-2 text-sm text-muted">Le paiement en ligne n&apos;est pas encore branché : la formule s&apos;active tout de suite et une facture est émise.</p>
+          <p className="mt-2 text-sm text-muted">Sans engagement : chaque formule dure 30 jours. Vous la renouvelez quand vous voulez.</p>
           <div className="mt-4">
             <SubscribeForm plans={plans} />
           </div>
