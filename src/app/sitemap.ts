@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { getPublicFreelances, getPublicProjects } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 3600;
+// Généré à la demande : le build ne dépend pas de la base de données.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
@@ -41,7 +42,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const [projects, freelances] = await Promise.all([getPublicProjects(), getPublicFreelances()]);
+  // Si la base ne répond pas, le sitemap garde au moins les pages fixes.
+  const [projects, freelances] = await Promise.all([getPublicProjects(), getPublicFreelances()]).catch((error) => {
+    console.error("[sitemap] base indisponible :", error instanceof Error ? error.message : error);
+    return [[], []] as [Awaited<ReturnType<typeof getPublicProjects>>, Awaited<ReturnType<typeof getPublicFreelances>>];
+  });
   const projectEntries = projects.map((project) => ({
     url: `${SITE_URL}/projets/${project.slug}`,
     lastModified: new Date(project.publishedAt),
