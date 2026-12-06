@@ -8,9 +8,9 @@ import {
   getConversationById,
   getMessagesForConversation,
   getProjectById,
-  getStore,
+  getUsersByIds,
   markConversationRead,
-} from "@/lib/demo-store";
+} from "@/lib/data";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -22,15 +22,18 @@ export default async function ConversationPage({
 }) {
   const { id } = await params;
   const user = await requireUser();
-  const conversation = getConversationById(id);
+  const conversation = await getConversationById(id);
   if (!conversation || (conversation.clientId !== user.id && conversation.freelanceId !== user.id)) {
     notFound();
   }
-  markConversationRead(user.id, conversation.id);
-  const project = getProjectById(conversation.projectId);
-  const messages = getMessagesForConversation(conversation.id);
+  await markConversationRead(user.id, conversation.id);
+  const [project, messages, users] = await Promise.all([
+    getProjectById(conversation.projectId),
+    getMessagesForConversation(conversation.id),
+    getUsersByIds([conversation.clientId, conversation.freelanceId]),
+  ]);
   const otherId = conversation.clientId === user.id ? conversation.freelanceId : conversation.clientId;
-  const other = getStore().users.find((item) => item.id === otherId);
+  const other = users.get(otherId);
 
   return (
     <DashboardShell
@@ -57,7 +60,7 @@ export default async function ConversationPage({
           ) : (
             messages.map((message) => {
               const mine = message.senderId === user.id;
-              const sender = getStore().users.find((item) => item.id === message.senderId);
+              const sender = users.get(message.senderId);
               return (
                 <div key={message.id} className={`flex gap-3 ${mine ? "justify-end" : "justify-start"}`}>
                   {!mine ? <Avatar name={sender?.name ?? "Membre"} className="size-8" /> : null}

@@ -2,26 +2,21 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { ReviewForm } from "@/components/v2-forms";
 import { Avatar, Card, EmptyState, SectionHeading } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { getStore } from "@/lib/demo-store";
+import { getMissionsToReview, getProjectsByIds, getReviewsForUser, getUsersByIds } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function AvisPage() {
   const user = await requireUser();
-  const data = getStore();
-  const toReview = user.role === "client"
-    ? data.quotes.filter(
-        (quote) =>
-          quote.status === "accepted" &&
-          Boolean(quote.completedAt) &&
-          !data.reviews.some((review) => review.quoteId === quote.id) &&
-          data.projects.find((project) => project.id === quote.projectId)?.clientId === user.id,
-      )
-    : [];
-  const reviews = user.role === "freelance"
-    ? data.reviews.filter((review) => review.freelanceId === user.id)
-    : data.reviews.filter((review) => review.clientId === user.id);
+  const [toReview, reviews] = await Promise.all([
+    user.role === "client" ? getMissionsToReview(user.id) : Promise.resolve([]),
+    getReviewsForUser(user.id, user.role),
+  ]);
+  const [projects, users] = await Promise.all([
+    getProjectsByIds([...toReview.map((quote) => quote.projectId), ...reviews.map((review) => review.projectId)]),
+    getUsersByIds([...toReview.map((quote) => quote.freelanceId), ...reviews.map((review) => review.clientId)]),
+  ]);
 
   return (
     <DashboardShell
@@ -35,8 +30,8 @@ export default async function AvisPage() {
           <SectionHeading title="Missions à évaluer" />
           <div className="mt-4 space-y-3">
             {toReview.map((quote) => {
-              const project = data.projects.find((item) => item.id === quote.projectId);
-              const freelance = data.users.find((item) => item.id === quote.freelanceId);
+              const project = projects.get(quote.projectId);
+              const freelance = users.get(quote.freelanceId);
               return (
                 <Card key={quote.id}>
                   <p className="font-medium text-ink">{project?.title ?? "Mission"}</p>
@@ -63,8 +58,8 @@ export default async function AvisPage() {
         ) : (
           <div className="mt-4 space-y-3">
             {reviews.map((review) => {
-              const project = data.projects.find((item) => item.id === review.projectId);
-              const client = data.users.find((item) => item.id === review.clientId);
+              const project = projects.get(review.projectId);
+              const client = users.get(review.clientId);
               return (
                 <Card key={review.id}>
                   <div className="flex items-start gap-3">

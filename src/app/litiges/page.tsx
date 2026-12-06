@@ -2,24 +2,22 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { DisputeForm } from "@/components/v2-forms";
 import { Card, EmptyState, SectionHeading, StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { getDisputesForUser, getStore } from "@/lib/demo-store";
+import { getDisputesForUser, getMissionsForUser, getProjectsByIds } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function LitigesPage() {
   const user = await requireUser();
-  const data = getStore();
-  const disputes = getDisputesForUser(user.id);
-  const openQuotes = data.quotes.filter((quote) => {
-    if (quote.status !== "accepted") return false;
-    const project = data.projects.find((item) => item.id === quote.projectId);
-    const involved = project?.clientId === user.id || quote.freelanceId === user.id;
-    const hasOpen = data.disputes.some(
-      (dispute) => dispute.quoteId === quote.id && dispute.status === "open",
-    );
-    return involved && !hasOpen;
-  });
+  const [disputes, missions] = await Promise.all([getDisputesForUser(user.id), getMissionsForUser(user.id)]);
+  const openQuotes = missions.filter(
+    (quote) => !disputes.some((dispute) => dispute.quoteId === quote.id && dispute.status === "open"),
+  );
+  const projects = await getProjectsByIds([
+    ...openQuotes.map((quote) => quote.projectId),
+    ...disputes.map((dispute) => dispute.projectId),
+  ]);
+  const disputeLabel = { open: "Ouvert", reviewing: "En examen", resolved: "Résolu", rejected: "Rejeté" } as const;
 
   return (
     <DashboardShell
@@ -37,7 +35,7 @@ export default async function LitigesPage() {
         ) : (
           <div className="mt-4 space-y-3">
             {openQuotes.map((quote) => {
-              const project = data.projects.find((item) => item.id === quote.projectId);
+              const project = projects.get(quote.projectId);
               return (
                 <Card key={quote.id}>
                   <p className="font-medium text-ink">{project?.title ?? "Mission"}</p>
@@ -61,7 +59,7 @@ export default async function LitigesPage() {
         ) : (
           <div className="mt-4 space-y-3">
             {disputes.map((dispute) => {
-              const project = data.projects.find((item) => item.id === dispute.projectId);
+              const project = projects.get(dispute.projectId);
               const tone = dispute.status === "open" ? "warning" : dispute.status === "resolved" ? "success" : "neutral";
               return (
                 <Card key={dispute.id}>
@@ -72,7 +70,7 @@ export default async function LitigesPage() {
                         {project?.title ?? "Mission"} · {formatDate(dispute.createdAt)}
                       </p>
                     </div>
-                    <StatusPill tone={tone}>{dispute.status}</StatusPill>
+                    <StatusPill tone={tone}>{disputeLabel[dispute.status]}</StatusPill>
                   </div>
                   {dispute.details ? <p className="mt-3 text-sm text-ink-soft">{dispute.details}</p> : null}
                 </Card>

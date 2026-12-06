@@ -15,7 +15,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  passwordHash: string;
+  emailVerified: boolean;
   role: Role;
   image?: string;
   banned: boolean;
@@ -79,6 +79,8 @@ export interface Project {
   deadlineDays: number;
   skills: string[];
   attachmentNames: string[];
+  /** Fichiers envoyés (phase UploadThing). Les anciens projets n'ont que des noms. */
+  attachments?: { name: string; url: string }[];
   status: ProjectStatus;
   maxQuotes: number;
   quotesCount: number;

@@ -9,3 +9,6 @@ export const SHARE_IMAGE = {
   type: "image/png",
   alt: "Taf Africa, marketplace de freelances d’Afrique francophone : une liste de projets ouverts avec leur budget en FCFA et les places d’offres encore libres.",
 };
+
+/** Adresse de l'application qui tourne (liens des e-mails, callbacks d'auth). En local : http://localhost:3000. */
+export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");

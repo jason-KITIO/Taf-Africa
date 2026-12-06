@@ -7,21 +7,24 @@ import { QuoteForm, ReportForm } from "@/components/forms";
 import { Avatar, ButtonLink, Card, SectionHeading, StatusPill } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import {
-  canViewClientProfile,
+  findUserById,
   getClientProfile,
+  getConversationFor,
   getCreditBalance,
+  getPremiumQuoteCount,
   getProjectById,
+  getQuotesForFreelance,
   getRecommendedFreelancers,
-  getStore,
+  getUserPlan,
   incrementProjectViews,
-} from "@/lib/demo-store";
+} from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProjectById(slug);
+  const project = await getProjectById(slug);
   if (!project || project.status === "hidden") return { title: "Projet introuvable", robots: { index: false } };
   const free = Math.max(0, project.maxQuotes - project.quotesCount);
   const budget = `${formatMoney(project.budgetMin, project.currency)} à ${formatMoney(project.budgetMax, project.currency)}`;
@@ -43,26 +46,25 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const project = getProjectById(slug);
+  const project = await getProjectById(slug);
   if (!project || project.status === "hidden") notFound();
   const user = await getCurrentUser();
-  if (user?.id !== project.clientId) incrementProjectViews(project.id);
+  if (user?.id !== project.clientId) await incrementProjectViews(project.id);
 
-  const client = getStore().users.find((item) => item.id === project.clientId);
-  const clientProfile = getClientProfile(project.clientId);
-  const revealClient = user && user.role !== "client" && canViewClientProfile(project.clientId);
-  const myQuote = user?.role === "freelance"
-    ? getStore().quotes.find((quote) => quote.projectId === project.id && quote.freelanceId === user.id)
-    : undefined;
-  const premiumCount = user?.role === "freelance"
-    ? getStore().quotes.filter((quote) => quote.projectId === project.id && quote.type === "premium").length
-    : 0;
-  const credits = user?.role === "freelance" ? getCreditBalance(user.id) : 0;
-  const conversation = user
-    ? getStore().conversations.find(
-        (item) => item.projectId === project.id && item.freelanceId === user.id,
-      )
-    : undefined;
+  const isFreelance = user?.role === "freelance";
+  const [client, clientProfile, viewerPlan, myQuotes, credits, conversation, recommended, premiumCount] = await Promise.all([
+    findUserById(project.clientId),
+    getClientProfile(project.clientId),
+    user ? getUserPlan(user.id) : Promise.resolve(null),
+    isFreelance ? getQuotesForFreelance(user.id) : Promise.resolve([]),
+    isFreelance ? getCreditBalance(user.id) : Promise.resolve(0),
+    user ? getConversationFor(project.id, user.id) : Promise.resolve(undefined),
+    getRecommendedFreelancers(project),
+    isFreelance ? getPremiumQuoteCount(project.id) : Promise.resolve(0),
+  ]);
+  // Les coordonnées du client se débloquent avec une formule freelance payante.
+  const revealClient = Boolean(user && (user.role === "admin" || (isFreelance && viewerPlan?.canSeeClient)));
+  const myQuote = myQuotes.find((quote) => quote.projectId === project.id);
 
   return (
     <SiteFrame>
@@ -130,7 +132,7 @@ export default async function ProjectDetailPage({
             <div className="mt-10 border-t border-line pt-8">
               <SectionHeading title="Freelances recommandés" description="Classement basé sur les compétences, la ville et la réputation." />
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                {getRecommendedFreelancers(project.id).map((entry) => (
+                {recommended.map((entry) => (
                   <Card key={entry.profile.userId} className="p-4">
                     <div className="flex items-center gap-2">
                       <Avatar name={entry.name} />
@@ -164,7 +166,7 @@ export default async function ProjectDetailPage({
                   </p>
                 ) : (
                   <div className="mt-4 rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">
-                    Ce client n&apos;a pas encore d&apos;abonnement permettant de révéler ses coordonnées. Échangez via la messagerie sécurisée.
+                    Activez une formule freelance pour voir les coordonnées du client. En attendant, échangez par la messagerie.
                   </div>
                 )}
               </Card>

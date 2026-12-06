@@ -5,15 +5,16 @@ import { CompleteMissionForm } from "@/components/v2-forms";
 import { Avatar, Card, EmptyState, StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import {
-  getClientProfile,
-  getCommissionForQuote,
-  getFreelanceProfile,
-  getProjectById,
+  getClientProfilesByIds,
+  getCommissionsForQuotes,
+  getConversationsForUser,
+  getFreelanceProfilesByIds,
+  getProjectsByIds,
   getQuotesForClient,
   getQuotesForFreelance,
-  getStore,
   getUserPlan,
-} from "@/lib/demo-store";
+  getUsersByIds,
+} from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { Quote } from "@/lib/types";
 
@@ -37,7 +38,17 @@ export const dynamic = "force-dynamic";
 
 export default async function OffresPage() {
   const user = await requireUser();
-  const quotes = user.role === "client" ? getQuotesForClient(user.id) : getQuotesForFreelance(user.id);
+  const quotes = user.role === "client" ? await getQuotesForClient(user.id) : await getQuotesForFreelance(user.id);
+  const projects = await getProjectsByIds(quotes.map((quote) => quote.projectId));
+  const clientIds = [...projects.values()].map((project) => project.clientId);
+  const [freelances, users, clients, commissions, conversations, viewerPlan] = await Promise.all([
+    getFreelanceProfilesByIds(quotes.map((quote) => quote.freelanceId)),
+    getUsersByIds([...quotes.map((quote) => quote.freelanceId), ...clientIds]),
+    getClientProfilesByIds(clientIds),
+    getCommissionsForQuotes(quotes.filter((quote) => quote.completedAt).map((quote) => quote.id)),
+    getConversationsForUser(user.id),
+    getUserPlan(user.id),
+  ]);
 
   return (
     <DashboardShell
@@ -63,15 +74,16 @@ export default async function OffresPage() {
       ) : (
         <div className="space-y-4">
           {quotes.map((quote) => {
-            const project = getProjectById(quote.projectId);
-            const freelance = getFreelanceProfile(quote.freelanceId);
-            const freelancerUser = getStore().users.find((item) => item.id === quote.freelanceId);
-            const clientUser = project ? getStore().users.find((item) => item.id === project.clientId) : undefined;
-            const clientProfile = project ? getClientProfile(project.clientId) : undefined;
-            const revealClient = project ? getUserPlan(project.clientId).canSeeClient : false;
+            const project = projects.get(quote.projectId);
+            const freelance = freelances.get(quote.freelanceId);
+            const freelancerUser = users.get(quote.freelanceId);
+            const clientUser = project ? users.get(project.clientId) : undefined;
+            const clientProfile = project ? clients.get(project.clientId) : undefined;
+            // Une formule freelance payante révèle l'identité du client.
+            const revealClient = viewerPlan.canSeeClient;
             const status = quoteLabel(quote, user.role);
-            const commission = quote.completedAt ? getCommissionForQuote(quote.id) : undefined;
-            const conversation = getStore().conversations.find(
+            const commission = commissions.get(quote.id);
+            const conversation = conversations.find(
               (item) => item.projectId === quote.projectId && item.freelanceId === quote.freelanceId,
             );
 

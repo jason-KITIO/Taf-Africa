@@ -2,21 +2,23 @@ import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Panel, SlotMeter, StatusPill, TextLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { VerifyEmailNotice } from "@/components/verify-email-notice";
 import {
   findUserById,
   getAdminStats,
-  getConversationsForUser,
   getCommissionsForFreelance,
+  getConversationSummaries,
+  getConversationsForUser,
   getCreditBalance,
   getCreditEntries,
-  getMessagesForConversation,
   getProjectById,
   getProjectsForClient,
   getPublicProjects,
   getQuotesForClient,
   getQuotesForFreelance,
   getUserPlan,
-} from "@/lib/demo-store";
+  getUsersByIds,
+} from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { Project, Quote, QuoteStatus } from "@/lib/types";
 
@@ -60,9 +62,8 @@ function ProjectRow({ project, showStatus }: { project: Project; showStatus?: bo
   );
 }
 
-function QuoteRow({ quote, viewer }: { quote: Quote; viewer: "client" | "freelance" }) {
-  const project = getProjectById(quote.projectId);
-  const freelance = findUserById(quote.freelanceId);
+async function QuoteRow({ quote, viewer }: { quote: Quote; viewer: "client" | "freelance" }) {
+  const [project, freelance] = await Promise.all([getProjectById(quote.projectId), findUserById(quote.freelanceId)]);
   const status = viewer === "client" && quote.status === "sent" ? { label: "Nouvelle", tone: "warning" as const } : quoteStatus[quote.status];
   return (
     <div className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
@@ -82,8 +83,12 @@ function QuoteRow({ quote, viewer }: { quote: Quote; viewer: "client" | "freelan
   );
 }
 
-function Conversations({ userId }: { userId: string }) {
-  const conversations = getConversationsForUser(userId).slice(0, 4);
+async function Conversations({ userId }: { userId: string }) {
+  const conversations = (await getConversationsForUser(userId)).slice(0, 4);
+  const [users, summaries] = await Promise.all([
+    getUsersByIds(conversations.map((item) => (item.clientId === userId ? item.freelanceId : item.clientId))),
+    getConversationSummaries(conversations.map((item) => item.id), userId),
+  ]);
   return (
     <Panel title="Messages" action={<TextLink href="/messagerie">Tout voir</TextLink>}>
       {conversations.length === 0 ? (
@@ -93,8 +98,8 @@ function Conversations({ userId }: { userId: string }) {
       ) : (
         conversations.map((conversation) => {
           const otherId = conversation.clientId === userId ? conversation.freelanceId : conversation.clientId;
-          const other = findUserById(otherId);
-          const last = getMessagesForConversation(conversation.id).at(-1);
+          const other = users.get(otherId);
+          const last = summaries.get(conversation.id)?.last;
           const unread = last && last.senderId !== userId && !last.readAt;
           return (
             <Link
@@ -127,11 +132,11 @@ function Conversations({ userId }: { userId: string }) {
 export default async function DashboardPage() {
   const user = await requireUser();
   const firstName = user.name.split(" ")[0];
+  const verifyNotice = user.emailVerified ? null : <VerifyEmailNotice email={user.email} />;
 
   if (user.role === "client") {
-    const projects = getProjectsForClient(user.id);
+    const [projects, quotes] = await Promise.all([getProjectsForClient(user.id), getQuotesForClient(user.id)]);
     const open = projects.filter((project) => project.status === "open");
-    const quotes = getQuotesForClient(user.id);
     const toRead = quotes.filter((quote) => quote.status === "sent");
     const summary =
       projects.length === 0
@@ -141,6 +146,7 @@ export default async function DashboardPage() {
     return (
       <DashboardShell user={{ name: user.name, role: user.role }} active="/tableau-de-bord" title={`Bonjour ${firstName}`} description={summary}>
         <div className="space-y-6">
+          {verifyNotice}
           <Panel title="Vos projets" action={projects.length ? <TextLink href="/projets/nouveau">Publier un autre projet</TextLink> : null}>
             {projects.length === 0 ? (
               <div className="px-5 py-6">
@@ -170,15 +176,20 @@ export default async function DashboardPage() {
   }
 
   if (user.role === "freelance") {
-    const plan = getUserPlan(user.id);
-    const credits = getCreditBalance(user.id);
-    const quotes = getQuotesForFreelance(user.id);
+    const [plan, credits, quotes, publicProjects, allEntries, commissions] = await Promise.all([
+      getUserPlan(user.id),
+      getCreditBalance(user.id),
+      getQuotesForFreelance(user.id),
+      getPublicProjects(),
+      getCreditEntries(user.id),
+      getCommissionsForFreelance(user.id),
+    ]);
     const accepted = quotes.filter((quote) => quote.status === "accepted").length;
-    const projects = getPublicProjects()
+    const projects = publicProjects
       .filter((project) => project.quotesCount < project.maxQuotes && !quotes.some((quote) => quote.projectId === project.id))
       .slice(0, 4);
-    const entries = getCreditEntries(user.id).slice(0, 4);
-    const dueCommissions = getCommissionsForFreelance(user.id).filter((item) => item.status === "due");
+    const entries = allEntries.slice(0, 4);
+    const dueCommissions = commissions.filter((item) => item.status === "due");
     const dueTotal = dueCommissions.reduce((total, item) => total + item.amount, 0);
 
     return (
@@ -189,6 +200,7 @@ export default async function DashboardPage() {
         description={`${plural(credits, "crédit disponible", "crédits disponibles")}, ${plural(quotes.length, "offre envoyée", "offres envoyées")}, ${plural(accepted, "acceptée", "acceptées", "aucune acceptée")}.`}
       >
         <div className="space-y-6">
+          {verifyNotice}
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
             <Panel title="Projets où il reste de la place" action={<TextLink href="/projets">Tous les projets</TextLink>}>
               {projects.length === 0 ? (
@@ -216,7 +228,7 @@ export default async function DashboardPage() {
               <div className="px-5 py-5">
                 <p className="tnum font-display text-[56px] leading-none text-ink">{credits}</p>
                 <p className="mt-3 text-base text-ink-soft">
-                  {plan ? `Formule ${plan.name}, ${plan.monthlyCredits} crédits tous les 30 jours.` : "Aucune formule active."}
+                  {plan.code !== "none" ? `Formule ${plan.name}, ${plan.monthlyCredits} crédits tous les 30 jours.` : "Aucune formule active."}
                 </p>
                 <p className="mt-1 text-[13px] text-muted">Offre simple : 1 crédit. Offre premium : 15 crédits.</p>
                 <TextLink href="/abonnements" className="mt-2">Changer de formule</TextLink>
@@ -249,7 +261,7 @@ export default async function DashboardPage() {
     );
   }
 
-  const stats = getAdminStats();
+  const stats = await getAdminStats();
   const links = [
     { href: "/admin/users", label: "Utilisateurs", value: stats.users },
     { href: "/admin/projects", label: "Projets", value: stats.projects },

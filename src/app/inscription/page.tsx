@@ -35,7 +35,7 @@ export default async function InscriptionPage({
         footer={
           <>
             <AuthDivider />
-            <GoogleAuthLink label="S&apos;inscrire avec Google" />
+            <GoogleAuthLink label="S&apos;inscrire avec Google" role={defaultRole} refCode={ref} />
           </>
         }
       >

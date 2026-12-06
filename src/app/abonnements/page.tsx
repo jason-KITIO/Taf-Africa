@@ -3,7 +3,7 @@ import { SubscribeForm } from "@/components/forms";
 import { cancelSubscriptionAction } from "@/app/actions/billing";
 import { Card, Stat, StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
-import { getCreditBalance, getCreditEntries, getPlans, getSubscription, getUserPlan } from "@/lib/demo-store";
+import { getCreditBalance, getCreditEntries, getPlans, getSubscription, getUserPlan } from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
 import { redirect } from "next/navigation";
 
@@ -13,11 +13,13 @@ export default async function AbonnementsPage() {
   const user = await requireUser();
   if (user.role !== "freelance") redirect("/tableau-de-bord");
 
-  const plans = getPlans();
-  const currentPlan = getUserPlan(user.id);
-  const subscription = getSubscription(user.id);
-  const credits = getCreditBalance(user.id);
-  const entries = getCreditEntries(user.id);
+  const [plans, currentPlan, subscription, credits, entries] = await Promise.all([
+    getPlans(),
+    getUserPlan(user.id),
+    getSubscription(user.id),
+    getCreditBalance(user.id),
+    getCreditEntries(user.id),
+  ]);
 
   return (
     <DashboardShell
@@ -63,7 +65,7 @@ export default async function AbonnementsPage() {
       <div className="mt-6 grid gap-6 md:grid-cols-2">
         <Card>
           <h2 className="text-lg font-medium text-ink">Activer une formule</h2>
-          <p className="mt-2 text-sm text-muted">Paiement simulé en mode démonstration, facture générée immédiatement.</p>
+          <p className="mt-2 text-sm text-muted">Le paiement en ligne n&apos;est pas encore branché : la formule s&apos;active tout de suite et une facture est émise.</p>
           <div className="mt-4">
             <SubscribeForm plans={plans} />
           </div>

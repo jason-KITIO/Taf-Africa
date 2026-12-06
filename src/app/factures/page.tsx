@@ -6,8 +6,8 @@ import {
   getCommissionsForFreelance,
   getInvoicesForUser,
   getPaymentsForUser,
-  getProjectById,
-} from "@/lib/demo-store";
+  getProjectsByIds,
+} from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { Commission } from "@/lib/types";
 
@@ -32,9 +32,12 @@ function commissionState(commission: Commission) {
 
 export default async function FacturesPage() {
   const user = await requireUser();
-  const invoices = getInvoicesForUser(user.id);
-  const payments = getPaymentsForUser(user.id);
-  const commissions = user.role === "freelance" ? getCommissionsForFreelance(user.id) : [];
+  const [invoices, payments, commissions] = await Promise.all([
+    getInvoicesForUser(user.id),
+    getPaymentsForUser(user.id),
+    user.role === "freelance" ? getCommissionsForFreelance(user.id) : Promise.resolve([]),
+  ]);
+  const projects = await getProjectsByIds(commissions.map((item) => item.projectId));
   const due = commissions.filter((item) => item.status === "due");
   const dueTotal = due.reduce((total, item) => total + item.amount, 0);
 
@@ -69,7 +72,7 @@ export default async function FacturesPage() {
               <p className="px-5 py-5 text-base text-ink-soft">Aucune mission terminée pour le moment.</p>
             ) : (
               commissions.map((commission) => {
-                const project = getProjectById(commission.projectId);
+                const project = projects.get(commission.projectId);
                 const state = commissionState(commission);
                 return (
                   <div

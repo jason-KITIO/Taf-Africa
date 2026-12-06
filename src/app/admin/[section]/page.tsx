@@ -12,17 +12,19 @@ import { AdminClientForm, AdminProjectForm } from "@/components/admin-forms";
 import { Avatar, Card, EmptyState, Stat, StatusPill } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import {
+  getAdminStats,
   getAllCommissions,
-  getAllCreditEntries,
   getAllDisputes,
   getAllPayments,
-  getCategories,
   getAllProjects,
   getAllReports,
   getAllUsers,
-  getAdminStats,
-  getStore,
-} from "@/lib/demo-store";
+  getCategories,
+  getCreditBalances,
+  getFreelanceProfilesByIds,
+  getProjectsByIds,
+  getUsersByIds,
+} from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +51,7 @@ export default async function AdminSectionPage({
   if (!(section in sections)) notFound();
   const activeSection = section as Section;
   const user = await requireRole("admin");
-  const stats = getAdminStats();
+  const stats = await getAdminStats();
 
   return (
     <DashboardShell
@@ -79,11 +81,12 @@ export default async function AdminSectionPage({
   );
 }
 
-function CreationSection() {
-  const clients = getAllUsers()
+async function CreationSection() {
+  const [allUsers, allCategories] = await Promise.all([getAllUsers(), getCategories()]);
+  const clients = allUsers
     .filter((user) => user.role === "client")
     .map((user) => ({ id: user.id, name: user.name, email: user.email }));
-  const categories = getCategories().map((category) => ({ slug: category.slug, name: category.name }));
+  const categories = allCategories.map((category) => ({ slug: category.slug, name: category.name }));
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -105,13 +108,12 @@ function CreationSection() {
   );
 }
 
-function UsersSection({ currentAdminId }: { currentAdminId: string }) {
-  const users = getAllUsers();
-  const ledger = getAllCreditEntries();
+async function UsersSection({ currentAdminId }: { currentAdminId: string }) {
+  const [users, balances] = await Promise.all([getAllUsers(), getCreditBalances()]);
   return (
     <div className="space-y-3">
       {users.map((user) => {
-        const balance = ledger.filter((entry) => entry.userId === user.id).reduce((total, entry) => total + entry.delta, 0);
+        const balance = balances.get(user.id) ?? 0;
         return (
           <Card key={user.id}>
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -157,8 +159,8 @@ function UsersSection({ currentAdminId }: { currentAdminId: string }) {
   );
 }
 
-function ProjectsSection() {
-  const projects = getAllProjects();
+async function ProjectsSection() {
+  const projects = await getAllProjects();
   return (
     <div className="space-y-3">
       {projects.map((project) => (
@@ -187,8 +189,8 @@ function ProjectsSection() {
   );
 }
 
-function ReportsSection() {
-  const reports = getAllReports();
+async function ReportsSection() {
+  const reports = await getAllReports();
   if (reports.length === 0) {
     return <EmptyState title="Aucun signalement" description="Les signalements de la communauté apparaîtront ici." />;
   }
@@ -230,13 +232,13 @@ function ReportsSection() {
   );
 }
 
-function VerificationsSection() {
-  const users = getAllUsers().filter((user) => user.role === "freelance");
-  const profiles = getStore().freelanceProfiles;
+async function VerificationsSection() {
+  const users = (await getAllUsers()).filter((user) => user.role === "freelance");
+  const profileMap = await getFreelanceProfilesByIds(users.map((user) => user.id));
   return (
     <div className="space-y-3">
       {users.map((user) => {
-        const profile = profiles.find((item) => item.userId === user.id);
+        const profile = profileMap.get(user.id);
         return (
           <Card key={user.id}>
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -265,16 +267,16 @@ function VerificationsSection() {
   );
 }
 
-function DisputesSection() {
-  const disputes = getAllDisputes();
-  const data = getStore();
+async function DisputesSection() {
+  const disputes = await getAllDisputes();
+  const disputeProjects = await getProjectsByIds(disputes.map((dispute) => dispute.projectId));
   if (disputes.length === 0) {
     return <EmptyState title="Aucun litige" description="Les litiges ouverts apparaîtront ici." />;
   }
   return (
     <div className="space-y-3">
       {disputes.map((dispute) => {
-        const project = data.projects.find((item) => item.id === dispute.projectId);
+        const project = disputeProjects.get(dispute.projectId);
         const tone = dispute.status === "open" ? "warning" : dispute.status === "resolved" ? "success" : "neutral";
         return (
           <Card key={dispute.id}>
@@ -322,9 +324,12 @@ function isOverdue(status: string, dueAt: string) {
   return status === "due" && new Date(dueAt).getTime() < Date.now();
 }
 
-function CommissionsSection() {
-  const commissions = getAllCommissions();
-  const data = getStore();
+async function CommissionsSection() {
+  const commissions = await getAllCommissions();
+  const [commissionProjects, freelancers] = await Promise.all([
+    getProjectsByIds(commissions.map((item) => item.projectId)),
+    getUsersByIds(commissions.map((item) => item.freelanceId)),
+  ]);
   if (commissions.length === 0) {
     return (
       <EmptyState
@@ -342,8 +347,8 @@ function CommissionsSection() {
         Le règlement en ligne n&apos;est pas encore branché : marquez une commission réglée quand le freelance a payé.
       </p>
       {commissions.map((commission) => {
-        const project = data.projects.find((item) => item.id === commission.projectId);
-        const freelance = data.users.find((item) => item.id === commission.freelanceId);
+        const project = commissionProjects.get(commission.projectId);
+        const freelance = freelancers.get(commission.freelanceId);
         const overdue = isOverdue(commission.status, commission.dueAt);
         return (
           <Card key={commission.id}>
@@ -402,8 +407,8 @@ function CommissionsSection() {
   );
 }
 
-function PaymentsSection() {
-  const payments = getAllPayments();
+async function PaymentsSection() {
+  const payments = await getAllPayments();
   return (
     <div>
       <Card>

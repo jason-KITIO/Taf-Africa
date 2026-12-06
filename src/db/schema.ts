@@ -56,17 +56,13 @@ export const creditReason = pgEnum("credit_reason", [
 ]);
 export const paymentKind = pgEnum("payment_kind", [
   "subscription",
-  "escrow_funding",
-  "escrow_release",
   "commission",
-  "refund",
   "referral",
 ]);
-export const escrowStatus = pgEnum("escrow_status", [
-  "funded",
-  "released",
-  "refunded",
-  "disputed",
+export const commissionStatus = pgEnum("commission_status", [
+  "due",
+  "paid",
+  "waived",
 ]);
 export const disputeStatus = pgEnum("dispute_status", [
   "open",
@@ -107,7 +103,7 @@ export const notificationType = pgEnum("notification_type", [
   "quote_studied",
   "quote_accepted",
   "subscription",
-  "escrow",
+  "commission",
   "review",
   "dispute",
   "referral",
@@ -375,6 +371,7 @@ export const quotes = pgTable(
     status: quoteStatus("status").default("sent").notNull(),
     creditsSpent: integer("credits_spent").default(1).notNull(),
     studiedAt: timestamp("studied_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -491,35 +488,45 @@ export const invoices = pgTable("invoices", {
     .notNull(),
 });
 
-export const escrows = pgTable(
-  "escrows",
+/**
+ * Commission de 4 % due par le freelance quand le client déclare la mission terminée.
+ * Taf Africa ne détient jamais l'argent de la mission : la commission est demandée à part.
+ */
+export const commissions = pgTable(
+  "commissions",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    number: text("number").notNull().unique(),
     quoteId: uuid("quote_id")
       .notNull()
       .unique()
-      .references(() => quotes.id, { onDelete: "cascade" }),
+      .references(() => quotes.id, { onDelete: "restrict" }),
     projectId: uuid("project_id")
       .notNull()
-      .references(() => projects.id, { onDelete: "cascade" }),
-    clientId: text("client_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => projects.id, { onDelete: "restrict" }),
     freelanceId: text("freelance_id")
       .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+      .references(() => user.id, { onDelete: "restrict" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    missionAmount: integer("mission_amount").notNull(),
+    /** Taux en points de base : 400 = 4 %. */
+    rateBps: integer("rate_bps").default(400).notNull(),
     amount: integer("amount").notNull(),
-    platformFee: integer("platform_fee").notNull(),
-    payout: integer("payout").notNull(),
     currency: text("currency").default("XAF").notNull(),
-    status: escrowStatus("status").default("funded").notNull(),
+    status: commissionStatus("status").default("due").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    remindersSent: integer("reminders_sent").default(0).notNull(),
+    lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    note: text("note"),
     createdAt: createdAt(),
-    fundedAt: timestamp("funded_at", { withTimezone: true }),
-    releasedAt: timestamp("released_at", { withTimezone: true }),
+    updatedAt: updatedAt(),
   },
   (t) => [
-    index("escrows_client_idx").on(t.clientId),
-    index("escrows_freelance_idx").on(t.freelanceId),
+    index("commissions_freelance_idx").on(t.freelanceId, t.status),
+    index("commissions_status_due_idx").on(t.status, t.dueAt),
   ],
 );
 
@@ -681,7 +688,6 @@ export const userRelations = relations(user, ({ one, many }) => ({
   }),
   projects: many(projects),
   subscriptions: many(subscriptions),
-  escrows: many(escrows),
   reviews: many(reviews),
   referrals: many(referrals),
   notifications: many(notifications),
@@ -718,7 +724,6 @@ export const quotesRelations = relations(quotes, ({ one }) => ({
     fields: [quotes.freelanceId],
     references: [freelanceProfiles.userId],
   }),
-  escrow: one(escrows),
   review: one(reviews),
 }));
 

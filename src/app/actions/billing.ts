@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { cancelSubscription, subscribeUser } from "@/lib/demo-store";
+import { cancelSubscription, subscribeUser } from "@/lib/data";
 import type { ActionResult } from "@/lib/types";
 import { fieldErrors, subscriptionSchema } from "@/lib/validators";
 
@@ -19,7 +19,7 @@ export async function subscribeAction(
   if (!parsed.success) {
     return { ok: false, message: "Vérifiez les informations de paiement.", fieldErrors: fieldErrors(parsed.error) };
   }
-  const result = subscribeUser({ userId: user.id, ...parsed.data });
+  const result = await subscribeUser({ userId: user.id, ...parsed.data });
   if (result.ok) {
     revalidatePath("/abonnements");
     revalidatePath("/factures");
@@ -30,6 +30,6 @@ export async function subscribeAction(
 
 export async function cancelSubscriptionAction() {
   const user = await requireUser();
-  cancelSubscription(user.id);
+  await cancelSubscription(user.id);
   revalidatePath("/abonnements");
 }

@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 
 const initialState: ActionResult = { ok: true, message: "" };
 
-const authInputClass =
+export const authInputClass =
   "min-h-12 w-full rounded-ctl border border-line-strong bg-surface px-4 py-3 text-base text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 focus:border-accent focus:shadow-[0_0_0_3px_var(--color-accent-soft)]";
 
-function SubmitButton({
+export function SubmitButton({
   children,
   className,
   disabled,
@@ -47,7 +47,7 @@ function SubmitButton({
   );
 }
 
-function Notice({ state }: { state: ActionResult }) {
+export function Notice({ state }: { state: ActionResult }) {
   if (!state.message) return null;
   return (
     <p
@@ -135,6 +135,13 @@ export function AuthForm({
           </span>
         ) : null}
       </label>
+      {mode === "login" ? (
+        <p className="-mt-2 text-right">
+          <Link href="/mot-de-passe-oublie" className="text-sm font-medium text-accent-deep hover:underline">
+            Mot de passe oublié ?
+          </Link>
+        </p>
+      ) : null}
       {mode === "register" ? (
         <fieldset>
           <legend className="text-sm font-medium text-ink">Je suis</legend>

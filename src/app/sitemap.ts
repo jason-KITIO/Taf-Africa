@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
-import { getPublicFreelances, getPublicProjects } from "@/lib/demo-store";
+import { getPublicFreelances, getPublicProjects } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
     "",
     "/projets",
@@ -39,14 +41,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   }));
 
-  const projectEntries = getPublicProjects().map((project) => ({
+  const [projects, freelances] = await Promise.all([getPublicProjects(), getPublicFreelances()]);
+  const projectEntries = projects.map((project) => ({
     url: `${SITE_URL}/projets/${project.slug}`,
     lastModified: new Date(project.publishedAt),
     changeFrequency: "weekly" as const,
     priority: 0.8,
   }));
 
-  const freelanceEntries = getPublicFreelances().map((profile) => ({
+  const freelanceEntries = freelances.map((profile) => ({
     url: `${SITE_URL}/freelances/${profile.slug}`,
     lastModified: new Date(),
     changeFrequency: "monthly" as const,

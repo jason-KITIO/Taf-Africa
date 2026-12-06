@@ -2,14 +2,13 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { ProjectForm } from "@/components/forms";
 import { Card } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
-import { getCategories, getStore } from "@/lib/demo-store";
+import { getCategories, getSkillNames } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewProjectPage() {
   const user = await requireRole("client");
-  const categories = getCategories();
-  const skills = getStore().skills;
+  const [categories, skills] = await Promise.all([getCategories(), getSkillNames()]);
 
   return (
     <DashboardShell

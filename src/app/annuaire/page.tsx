@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SiteFrame } from "@/components/site-frame";
 import { Avatar, ButtonLink, Card, EmptyState, StatusPill, inputClass } from "@/components/ui";
-import { getDirectoryFreelances } from "@/lib/demo-store";
+import { getDirectoryFreelances } from "@/lib/data";
 import { formatMoney } from "@/lib/format";
 
 export const metadata = {
@@ -17,7 +17,7 @@ export default async function AnnuairePage({
   searchParams: Promise<{ ville?: string; competence?: string; langue?: string; q?: string }>;
 }) {
   const { ville = "", competence = "", langue = "", q = "" } = await searchParams;
-  const freelances = getDirectoryFreelances({
+  const freelances = await getDirectoryFreelances({
     city: ville,
     skill: competence,
     language: langue,
