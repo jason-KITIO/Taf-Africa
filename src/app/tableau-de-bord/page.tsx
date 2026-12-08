@@ -21,6 +21,7 @@ import {
   getUsersByIds,
 } from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
+import { projectState } from "@/lib/project-status";
 import type { Project, Quote, QuoteStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +52,9 @@ function ProjectRow({ project, showStatus }: { project: Project; showStatus?: bo
           <p className="truncate text-base font-medium text-ink group-hover:underline group-hover:underline-offset-4">
             {project.title}
           </p>
-          {showStatus && project.status !== "open" ? <StatusPill>Fermé</StatusPill> : null}
+          {showStatus && !projectState(project).acceptsQuotes ? (
+            <StatusPill tone={projectState(project).tone}>{projectState(project).label}</StatusPill>
+          ) : null}
         </div>
         <SlotMeter taken={project.quotesCount} max={project.maxQuotes} className="mt-2" />
       </div>

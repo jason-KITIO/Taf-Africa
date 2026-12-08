@@ -26,6 +26,7 @@ import {
   getUsersByIds,
 } from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
+import { projectState } from "@/lib/project-status";
 
 export const dynamic = "force-dynamic";
 
@@ -189,7 +190,7 @@ async function ProjectsSection() {
                 Publié le {formatDate(project.publishedAt)} · {project.quotesCount} offres · {project.viewsCount} vues
               </p>
             </div>
-            <StatusPill tone={project.status === "open" ? "success" : "neutral"}>{project.status}</StatusPill>
+            <StatusPill tone={projectState(project).tone}>{projectState(project).label}</StatusPill>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
             <form action={moderateProjectAction}>
