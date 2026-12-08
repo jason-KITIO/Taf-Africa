@@ -1,4 +1,5 @@
 import "server-only";
+import { formatMoney } from "@/lib/format";
 import { Resend } from "resend";
 import { APP_URL } from "@/lib/site";
 
@@ -15,8 +16,31 @@ function escape(value: string) {
 }
 
 /** Gabarit sobre, lisible sur téléphone et dans les clients mail qui bloquent les images. */
-function layout({ heading, paragraphs, cta }: { heading: string; paragraphs: string[]; cta?: { label: string; url: string } }) {
-  const body = paragraphs.map((p) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#1b1a18">${escape(p)}</p>`).join("");
+type Row = [label: string, value: string];
+
+function layout({
+  heading,
+  paragraphs,
+  rows,
+  after,
+  cta,
+}: {
+  heading: string;
+  paragraphs: string[];
+  rows?: Row[];
+  after?: string[];
+  cta?: { label: string; url: string };
+}) {
+  const para = (p: string) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:#1b1a18">${escape(p)}</p>`;
+  const table = rows?.length
+    ? `<table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 16px">${rows
+        .map(
+          ([label, value]) =>
+            `<tr><td style="padding:8px 12px 8px 0;border-top:1px solid #e4e4e0;font-size:14px;color:#5c5c58;white-space:nowrap;vertical-align:top">${escape(label)}</td><td style="padding:8px 0;border-top:1px solid #e4e4e0;font-size:16px;color:#1b1a18;word-break:break-word">${escape(value)}</td></tr>`,
+        )
+        .join("")}</table>`
+    : "";
+  const body = paragraphs.map(para).join("") + table + (after ?? []).map(para).join("");
   const button = cta
     ? `<p style="margin:24px 0"><a href="${escape(cta.url)}" style="display:inline-block;background:#d0106f;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;padding:12px 20px;border-radius:10px">${escape(cta.label)}</a></p>
        <p style="margin:0 0 16px;font-size:13px;line-height:1.5;color:#5c5c58">Si le bouton ne marche pas, copiez ce lien : <br><span style="word-break:break-all">${escape(cta.url)}</span></p>`
@@ -73,11 +97,11 @@ export async function sendCommissionReminderEmail(input: {
   currency: string;
   projectTitle: string;
 }) {
-  const amount = `${input.amount.toLocaleString("fr-FR")} ${input.currency === "XAF" ? "FCFA" : input.currency}`;
+  const amount = formatMoney(input.amount, input.currency);
   const paragraphs = [
     `Bonjour ${input.name},`,
     `La commission ${input.number} de ${amount} pour la mission « ${input.projectTitle} » n'est pas encore réglée.`,
-    "L'équipe Taf Africa vous contactera pour le règlement. Vous pouvez suivre vos commissions dans votre espace.",
+    "Vous pouvez la régler en ligne, par Mobile Money ou par carte, depuis la page Factures de votre espace.",
   ];
   const url = `${APP_URL}/factures`;
   await send(
@@ -86,4 +110,78 @@ export async function sendCommissionReminderEmail(input: {
     layout({ heading: "Commission à régler", paragraphs, cta: { label: "Voir mes commissions", url } }),
     `${paragraphs.join("\n\n")}\n\n${url}`,
   );
+}
+
+export interface MissionParty {
+  name: string;
+  email: string;
+  phone?: string | null;
+  company?: string | null;
+  city?: string | null;
+  country?: string | null;
+  profileUrl?: string;
+}
+
+/**
+ * Offre acceptée : chaque partie reçoit les coordonnées de l'autre, pour s'organiser et se payer directement.
+ * Taf Africa ne garde pas l'argent de la mission ; le freelance règle 4 % de commission une fois la mission terminée.
+ */
+export async function sendMissionContactEmails(input: {
+  projectTitle: string;
+  price: number;
+  currency: string;
+  deliveryDays: number;
+  client: MissionParty;
+  freelance: MissionParty;
+}) {
+  const amount = formatMoney(input.price, input.currency);
+  const rows = (party: MissionParty, withCompany: boolean): Row[] =>
+    [
+      ["Nom", party.name],
+      ...(withCompany && party.company ? ([["Entreprise", party.company]] as Row[]) : []),
+      ["E-mail", party.email],
+      ["Téléphone", party.phone || "non renseigné"],
+      ["Pays", party.country || "non renseigné"],
+      ...(party.city ? ([["Ville", party.city]] as Row[]) : []),
+    ] as Row[];
+  const text = (paragraphs: string[], r: Row[], after: string[], url: string) =>
+    [...paragraphs, r.map(([label, value]) => `${label} : ${value}`).join("\n"), ...after, url].join("\n\n");
+
+  const toClient = {
+    paragraphs: [
+      `Bonjour ${input.client.name},`,
+      `Vous avez accepté l'offre de ${input.freelance.name} pour « ${input.projectTitle} » : ${amount}, livraison en ${input.deliveryDays} jours. Voici ses coordonnées.`,
+    ],
+    rows: rows(input.freelance, false),
+    after: [
+      "Vous réglez le freelance directement, aux conditions convenues ensemble. Quand le travail est livré, déclarez la mission terminée dans votre espace.",
+    ],
+    cta: { label: "Ouvrir mes offres", url: `${APP_URL}/offres` },
+  };
+  const toFreelance = {
+    paragraphs: [
+      `Bonjour ${input.freelance.name},`,
+      `${input.client.name} a accepté votre offre pour « ${input.projectTitle} » : ${amount}, livraison en ${input.deliveryDays} jours. Voici les coordonnées du client.`,
+    ],
+    rows: rows(input.client, true),
+    after: [
+      "Le client vous paie directement. Une fois la mission terminée, Taf Africa vous demandera 4 % de commission, à régler sous 7 jours.",
+    ],
+    cta: { label: "Ouvrir mes offres", url: `${APP_URL}/offres` },
+  };
+
+  await Promise.all([
+    send(
+      input.client.email,
+      `Coordonnées de ${input.freelance.name} pour « ${input.projectTitle} »`,
+      layout({ heading: "Offre acceptée", ...toClient }),
+      text(toClient.paragraphs, toClient.rows, toClient.after, toClient.cta.url),
+    ),
+    send(
+      input.freelance.email,
+      `Votre offre est acceptée : coordonnées du client`,
+      layout({ heading: "Votre offre est acceptée", ...toFreelance }),
+      text(toFreelance.paragraphs, toFreelance.rows, toFreelance.after, toFreelance.cta.url),
+    ),
+  ]);
 }

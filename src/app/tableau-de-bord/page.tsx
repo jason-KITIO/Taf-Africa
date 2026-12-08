@@ -4,6 +4,7 @@ import { Panel, SlotMeter, StatusPill, TextLink } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { VerifyEmailNotice } from "@/components/verify-email-notice";
 import {
+  getCountriesByUserIds,
   findUserById,
   getAdminStats,
   getCommissionsForFreelance,
@@ -64,6 +65,8 @@ function ProjectRow({ project, showStatus }: { project: Project; showStatus?: bo
 
 async function QuoteRow({ quote, viewer }: { quote: Quote; viewer: "client" | "freelance" }) {
   const [project, freelance] = await Promise.all([getProjectById(quote.projectId), findUserById(quote.freelanceId)]);
+  const countries = await getCountriesByUserIds([quote.freelanceId, project?.clientId ?? ""]);
+  const otherCountry = countries.get(viewer === "client" ? quote.freelanceId : project?.clientId ?? "");
   const status = viewer === "client" && quote.status === "sent" ? { label: "Nouvelle", tone: "warning" as const } : quoteStatus[quote.status];
   return (
     <div className="grid gap-2 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
@@ -73,6 +76,7 @@ async function QuoteRow({ quote, viewer }: { quote: Quote; viewer: "client" | "f
         </p>
         <p className="truncate text-[13px] text-muted">
           {viewer === "client" ? project?.title : `Envoyée le ${formatDate(quote.createdAt)}`}
+          {otherCountry ? ` · ${viewer === "client" ? "freelance" : "client"} : ${otherCountry}` : ""}
         </p>
       </div>
       <div className="flex items-center gap-3 sm:justify-end">

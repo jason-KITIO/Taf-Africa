@@ -7,7 +7,7 @@ export const SHARE_IMAGE = {
   width: 1200,
   height: 630,
   type: "image/png",
-  alt: "Taf Africa, marketplace de freelances d’Afrique francophone : une liste de projets ouverts avec leur budget en FCFA et les places d’offres encore libres.",
+  alt: "Taf Africa, marketplace de freelances d’Afrique francophone : une liste de projets ouverts avec leur budget en euros et les places d’offres encore libres.",
 };
 
 /** Adresse de l'application qui tourne (liens des e-mails, callbacks d'auth). En local : http://localhost:3000. */

@@ -1,3 +1,4 @@
+import { planPriceEur, toFcfa } from "@/lib/money";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { SubscribeForm } from "@/components/forms";
 import { cancelSubscriptionAction } from "@/app/actions/billing";
@@ -45,8 +46,11 @@ export default async function AbonnementsPage() {
                 {plan.isFeatured ? <StatusPill tone="warning">Populaire</StatusPill> : null}
               </div>
               <p className="tnum mt-3 text-2xl font-display font-normal text-ink">
-                {formatMoney(plan.priceXaf, "XAF")}
+                {formatMoney(planPriceEur(plan), "EUR")}
                 <span className="ml-1 text-sm font-medium text-muted">/ 30 jours</span>
+              </p>
+              <p className="tnum mt-1 text-[13px] text-muted">
+                soit {formatMoney(toFcfa(planPriceEur(plan), "EUR"), "XAF")} payés en Mobile Money
               </p>
               <p className="mt-2 text-sm text-muted">{plan.description}</p>
               <ul className="mt-4 space-y-2 text-sm text-ink-soft">

@@ -1,4 +1,5 @@
 import "server-only";
+import { formatMoney } from "@/lib/format";
 import { and, desc, eq, inArray, lte, or, sql, TransactionRollbackError } from "drizzle-orm";
 import type { ActionResult, CommissionStatus, DisputeStatus, QuoteType } from "@/lib/types";
 import { lockUser, getCreditBalance } from "./billing";
@@ -216,19 +217,59 @@ export async function acceptQuote(clientId: string, quoteId: string): Promise<Ac
   const row = await clientQuote(clientId, quoteId);
   if (!row) return { ok: false, message: "Action non autorisée." };
   if (row.project.status !== "open") return { ok: false, message: "Ce projet est déjà attribué ou fermé." };
-  await db.transaction(async (tx) => {
+  // Le projet passe à « attribué » seulement s'il est encore ouvert : deux acceptations simultanées n'en gardent qu'une.
+  const accepted = await db.transaction(async (tx) => {
+    const [awarded] = await tx
+      .update(s.projects)
+      .set({ status: "awarded", closedAt: new Date() })
+      .where(and(eq(s.projects.id, row.project.id), eq(s.projects.status, "open")))
+      .returning({ id: s.projects.id });
+    if (!awarded) return false;
     await tx.update(s.quotes).set({ status: "accepted" }).where(eq(s.quotes.id, quoteId));
-    await tx.update(s.projects).set({ status: "awarded", closedAt: new Date() }).where(eq(s.projects.id, row.project.id));
     await notify(
       tx,
       row.quote.freelanceId,
       "quote_accepted",
       "Offre acceptée",
-      `Votre offre pour « ${row.project.title} » a été acceptée.`,
-      "/messagerie",
+      `Votre offre pour « ${row.project.title} » a été acceptée. Les coordonnées du client vous ont été envoyées par e-mail.`,
+      "/offres",
     );
+    return true;
   });
-  return { ok: true, message: "Offre acceptée. Le projet est attribué." };
+  if (!accepted) return { ok: false, message: "Ce projet est déjà attribué ou fermé." };
+  return { ok: true, message: "Offre acceptée. Vous et le freelance avez reçu vos coordonnées par e-mail." };
+}
+
+/** Coordonnées des deux parties d'une offre acceptée, pour l'e-mail de mise en relation. */
+export async function getMissionContacts(quoteId: string) {
+  const [row] = await db
+    .select({ quote: s.quotes, project: s.projects })
+    .from(s.quotes)
+    .innerJoin(s.projects, eq(s.projects.id, s.quotes.projectId))
+    .where(and(eq(s.quotes.id, quoteId), eq(s.quotes.status, "accepted")))
+    .limit(1);
+  if (!row) return null;
+  const [people, clientProfile, freelanceProfile] = await Promise.all([
+    db
+      .select({ id: s.user.id, name: s.user.name, email: s.user.email })
+      .from(s.user)
+      .where(inArray(s.user.id, [row.project.clientId, row.quote.freelanceId])),
+    db.select().from(s.clientProfiles).where(eq(s.clientProfiles.userId, row.project.clientId)).limit(1),
+    db.select().from(s.freelanceProfiles).where(eq(s.freelanceProfiles.userId, row.quote.freelanceId)).limit(1),
+  ]);
+  const client = people.find((p) => p.id === row.project.clientId);
+  const freelance = people.find((p) => p.id === row.quote.freelanceId);
+  if (!client || !freelance) return null;
+  const cp = clientProfile[0];
+  const fp = freelanceProfile[0];
+  return {
+    projectTitle: row.project.title,
+    price: row.quote.price,
+    currency: row.quote.currency,
+    deliveryDays: row.quote.deliveryDays,
+    client: { name: client.name, email: client.email, phone: cp?.phone, company: cp?.companyName, city: cp?.city, country: cp?.country },
+    freelance: { name: freelance.name, email: freelance.email, phone: fp?.phone, city: fp?.city, country: fp?.country },
+  };
 }
 
 // ---------- Fin de mission et commission ----------
@@ -277,7 +318,7 @@ export async function completeMission(clientId: string, quoteId: string): Promis
         quote.freelanceId,
         "commission",
         "Mission terminée",
-        `Le client a clôturé « ${project.title} ». Commission Taf Africa de ${amount} ${quote.currency} à régler sous ${COMMISSION_DELAY_DAYS} jours.`,
+        `Le client a clôturé « ${project.title} ». Commission Taf Africa de ${formatMoney(amount, quote.currency)} à régler sous ${COMMISSION_DELAY_DAYS} jours.`,
         "/factures",
       );
       await notify(tx, clientId, "review", "Mission terminée", "Laissez un avis au freelance pour aider les autres clients.", "/avis");
@@ -382,7 +423,7 @@ export async function sendCommissionReminders(at = new Date()) {
         commission.freelanceId,
         "commission",
         "Rappel : commission à régler",
-        `${commission.amount} ${commission.currency} restent dus pour « ${title} » (${commission.number}).`,
+        `${formatMoney(commission.amount, commission.currency)} restent dus pour « ${title} » (${commission.number}).`,
         "/factures",
       );
       sent.push({ email, name, number: commission.number, amount: commission.amount, currency: commission.currency, projectTitle: title });

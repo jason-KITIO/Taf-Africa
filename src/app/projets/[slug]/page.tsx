@@ -141,7 +141,10 @@ export default async function ProjectDetailPage({
                     <Link href={`/freelances/${entry.profile.slug}`} className="mt-3 block font-medium text-ink hover:text-accent-deep">
                       {entry.name}
                     </Link>
-                    <p className="mt-1 text-sm text-muted">{entry.profile.title || "Freelance"}</p>
+                    <p className="mt-1 text-sm text-muted">
+                      {entry.profile.title || "Freelance"}
+                      {entry.profile.country ? ` · ${entry.profile.country}` : ""}
+                    </p>
                     <p className="mt-2 text-xs text-muted">{entry.reason}{entry.reviewCount ? ` · ${entry.rating}/5` : ""}</p>
                   </Card>
                 ))}
@@ -156,13 +159,15 @@ export default async function ProjectDetailPage({
                   <div>
                     <p className="font-medium text-ink">{client?.name ?? "Client Taf Africa"}</p>
                     <p className="text-sm text-muted">
-                      {revealClient ? `${clientProfile?.companyName || "Client"} · ${clientProfile?.city || "Afrique"}` : "Profil masqué"}
+                      {revealClient
+                        ? `${clientProfile?.companyName || "Client"} · ${[clientProfile?.city, clientProfile?.country].filter(Boolean).join(", ") || "Afrique"}`
+                        : `Pays : ${clientProfile?.country || "non renseigné"} · profil masqué`}
                     </p>
                   </div>
                 </div>
                 {revealClient ? (
                   <p className="mt-4 text-sm text-ink-soft">
-                    {clientProfile?.country || "Afrique francophone"} · {clientProfile?.phone || "Contact via la messagerie"}
+                    {clientProfile?.phone || "Téléphone transmis par e-mail quand une offre est acceptée"}
                   </p>
                 ) : (
                   <div className="mt-4 rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">

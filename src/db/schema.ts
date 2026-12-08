@@ -219,7 +219,7 @@ export const freelanceProfiles = pgTable("freelance_profiles", {
     .default(sql`'{}'::text[]`)
     .notNull(),
   dailyRate: integer("daily_rate"),
-  rateCurrency: text("rate_currency").default("XAF").notNull(),
+  rateCurrency: text("rate_currency").default("EUR").notNull(),
   emailAlerts: boolean("email_alerts").default(true).notNull(),
   isPublic: boolean("is_public").default(true).notNull(),
   verified: boolean("verified").default(false).notNull(),
@@ -303,7 +303,7 @@ export const projects = pgTable(
     description: text("description").notNull(),
     budgetMin: integer("budget_min"),
     budgetMax: integer("budget_max"),
-    currency: text("currency").default("XAF").notNull(),
+    currency: text("currency").default("EUR").notNull(),
     deadlineDays: integer("deadline_days"),
     status: projectStatus("status").default("open").notNull(),
     maxQuotes: integer("max_quotes").default(10).notNull(),
@@ -365,7 +365,7 @@ export const quotes = pgTable(
       .notNull()
       .references(() => freelanceProfiles.userId, { onDelete: "cascade" }),
     price: integer("price").notNull(),
-    currency: text("currency").default("XAF").notNull(),
+    currency: text("currency").default("EUR").notNull(),
     deliveryDays: integer("delivery_days").notNull(),
     message: text("message").notNull(),
     type: quoteType("type").default("simple").notNull(),
@@ -520,7 +520,7 @@ export const commissions = pgTable(
     /** Taux en points de base : 400 = 4 %. */
     rateBps: integer("rate_bps").default(400).notNull(),
     amount: integer("amount").notNull(),
-    currency: text("currency").default("XAF").notNull(),
+    currency: text("currency").default("EUR").notNull(),
     status: commissionStatus("status").default("due").notNull(),
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
     remindersSent: integer("reminders_sent").default(0).notNull(),

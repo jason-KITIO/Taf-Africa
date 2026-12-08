@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClientAccount } from "@/lib/admin-accounts";
+import { importClientsAndProjects, type ImportReport } from "@/lib/import";
 import {
   adjustCredits,
   createProject,
@@ -126,4 +127,28 @@ export async function createProjectByAdminAction(
   revalidatePath("/admin/creation");
   revalidatePath("/projets");
   return { ok: true, message: `Projet ${project.title} créé.` };
+}
+
+export type ImportState = ActionResult & { report?: ImportReport };
+
+/** Import d'un fichier CSV de clients et de projets. « Vérifier sans importer » ne crée rien. */
+export async function importClientsProjectsAction(_state: ImportState, formData: FormData): Promise<ImportState> {
+  await requireRole("admin");
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choisissez un fichier CSV." };
+  if (file.size > 1_000_000) return { ok: false, message: "Fichier trop lourd : 1 Mo au maximum." };
+  if (!/\.(csv|txt)$/i.test(file.name)) return { ok: false, message: "Le fichier doit être au format CSV." };
+  const dryRun = formData.get("dryRun") === "on";
+  const report = await importClientsAndProjects(await file.text(), { dryRun });
+  if (!dryRun && (report.clientsCreated || report.projectsCreated)) {
+    revalidatePath("/admin/users");
+    revalidatePath("/admin/projects");
+    revalidatePath("/projets");
+  }
+  const summary = `${report.clientsCreated} client${report.clientsCreated > 1 ? "s" : ""} ${dryRun ? "à créer" : "créé" + (report.clientsCreated > 1 ? "s" : "")}, ${report.clientsReused} déjà inscrit${report.clientsReused > 1 ? "s" : ""}, ${report.projectsCreated} projet${report.projectsCreated > 1 ? "s" : ""} ${dryRun ? "à publier" : "publié" + (report.projectsCreated > 1 ? "s" : "")}, ${report.projectsSkipped} déjà présent${report.projectsSkipped > 1 ? "s" : ""}.`;
+  return {
+    ok: report.errors.length === 0,
+    message: `${dryRun ? "Vérification : " : "Import terminé : "}${summary}${report.errors.length ? ` ${report.errors.length} ligne${report.errors.length > 1 ? "s" : ""} en erreur.` : ""}`,
+    report,
+  };
 }

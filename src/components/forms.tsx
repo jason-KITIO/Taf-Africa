@@ -11,6 +11,9 @@ import { sendMessageAction } from "@/app/actions/messages";
 import { subscribeAction } from "@/app/actions/billing";
 import type { ActionResult, Plan, Role } from "@/lib/types";
 import { Field, inputClass, textareaClass } from "@/components/ui";
+import { COUNTRIES } from "@/lib/countries";
+import { formatMoney } from "@/lib/format";
+import { planPriceEur, toFcfa } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const initialState: ActionResult = { ok: true, message: "" };
@@ -96,6 +99,26 @@ export function AuthForm({
             <span className="mt-1.5 block text-xs font-medium text-red-600">
               {state.fieldErrors.name}
             </span>
+          ) : null}
+        </label>
+      ) : null}
+      {mode === "register" ? (
+        <label className="block">
+          <span className="text-sm font-medium text-ink">Pays</span>
+          <span className="mt-2 block">
+            <select name="country" className={authInputClass} defaultValue="" required>
+              <option value="" disabled>
+                Choisissez votre pays
+              </option>
+              {COUNTRIES.map((country) => (
+                <option key={country} value={country}>
+                  {country}
+                </option>
+              ))}
+            </select>
+          </span>
+          {state.fieldErrors?.country ? (
+            <span className="mt-1.5 block text-xs font-medium text-red-600">{state.fieldErrors.country}</span>
           ) : null}
         </label>
       ) : null}
@@ -266,7 +289,7 @@ export function ProfileForm({
               <input name="languages" className={inputClass} defaultValue={values.languages.join(", ")} />
             </Field>
           </div>
-          <Field label="Tarif journalier (FCFA)" error={state.fieldErrors?.dailyRate}>
+          <Field label="Tarif journalier (€)" error={state.fieldErrors?.dailyRate}>
             <input name="dailyRate" type="number" min="0" className={inputClass} defaultValue={values.dailyRate} />
           </Field>
           <div className="flex flex-wrap gap-5">
@@ -291,7 +314,17 @@ export function ProfileForm({
           <input name="city" className={inputClass} defaultValue={values.city} />
         </Field>
         <Field label="Pays">
-          <input name="country" className={inputClass} defaultValue={values.country} />
+          <select name="country" className={inputClass} defaultValue={values.country}>
+            <option value="">Non renseigné</option>
+            {(COUNTRIES as readonly string[]).includes(values.country) || !values.country ? null : (
+              <option value={values.country}>{values.country}</option>
+            )}
+            {COUNTRIES.map((country) => (
+              <option key={country} value={country}>
+                {country}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field label="Téléphone">
           <input name="phone" className={inputClass} defaultValue={values.phone} />
@@ -354,11 +387,11 @@ export function ProjectForm({
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Budget minimum (FCFA)" error={state.fieldErrors?.budgetMin}>
-          <input name="budgetMin" type="number" min="0" className={inputClass} defaultValue={300000} required />
+        <Field label="Budget minimum (€)" error={state.fieldErrors?.budgetMin}>
+          <input name="budgetMin" type="number" min="0" className={inputClass} defaultValue={500} required />
         </Field>
-        <Field label="Budget maximum (FCFA)" error={state.fieldErrors?.budgetMax}>
-          <input name="budgetMax" type="number" min="0" className={inputClass} defaultValue={900000} required />
+        <Field label="Budget maximum (€)" error={state.fieldErrors?.budgetMax}>
+          <input name="budgetMax" type="number" min="0" className={inputClass} defaultValue={1500} required />
         </Field>
       </div>
       <Field label="Compétences recherchées" hint="Séparées par des virgules.">
@@ -425,7 +458,7 @@ export function QuoteForm({
         </div>
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Prix proposé (FCFA)" error={state.fieldErrors?.price}>
+        <Field label="Prix proposé (€)" error={state.fieldErrors?.price}>
           <input name="price" type="number" min="1000" className={inputClass} required />
         </Field>
         <Field label="Délai de livraison (jours)" error={state.fieldErrors?.deliveryDays}>
@@ -494,10 +527,14 @@ export function SubscribeForm({ plans }: { plans: Plan[] }) {
         </select>
       </Field>
       <div className="rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">
-        À payer : <strong className="tnum text-ink">{selected?.priceXaf.toLocaleString("fr-FR")} FCFA</strong> pour 30 jours ·{" "}
+        À payer : <strong className="tnum text-ink">{selected ? formatMoney(planPriceEur(selected), "EUR") : ""}</strong> pour 30 jours ·{" "}
         <strong className="tnum text-ink">{selected?.monthlyCredits} crédits</strong>
+        <span className="mt-1 block text-[13px]">
+          Débité en franc CFA :{" "}
+          <span className="tnum">{selected ? formatMoney(toFcfa(planPriceEur(selected), "EUR"), "XAF") : ""}</span> (1 € = 655,957 FCFA).
+        </span>
       </div>
-      <SubmitButton>Payer {selected?.priceXaf.toLocaleString("fr-FR")} FCFA</SubmitButton>
+      <SubmitButton>Payer {selected ? formatMoney(planPriceEur(selected), "EUR") : ""}</SubmitButton>
       <p className="text-[13px] leading-relaxed text-muted">
         Vous payez sur la page sécurisée de Genuka Pay, par Mobile Money ou par carte. La formule et les crédits
         s&apos;activent dès que le paiement est confirmé.

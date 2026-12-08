@@ -5,7 +5,7 @@ import { SiteFrame } from "@/components/site-frame";
 import { Search } from "@/components/icons";
 import { SlotMeter, TextLink } from "@/components/ui";
 import { formatDate, formatMoney } from "@/lib/format";
-import { getCategories, getPublicProjects } from "@/lib/data";
+import { getCategories, getCountriesByUserIds, getPublicProjects } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 type Sort = "recent" | "budget" | "places";
@@ -35,7 +35,7 @@ export async function generateMetadata({
   const name = categories.find((item) => item.slug === category)?.name;
   const count = projects.filter((project) => !name || project.categorySlug === category).length;
   const title = name ? `Projets freelance en ${name.toLowerCase()}` : "Projets freelance ouverts";
-  const description = `${count} projet${count > 1 ? "s" : ""} publié${count > 1 ? "s" : ""} par des clients d'Afrique francophone${name ? ` en ${name.toLowerCase()}` : ""}. Budgets en FCFA, nombre d'offres limité par projet.`;
+  const description = `${count} projet${count > 1 ? "s" : ""} publié${count > 1 ? "s" : ""} par des clients d'Afrique francophone${name ? ` en ${name.toLowerCase()}` : ""}. Budgets en euros, nombre d'offres limité par projet.`;
   return {
     title,
     description,
@@ -56,6 +56,7 @@ export default async function ProjetsPage({
   const q = params.q?.trim() ?? "";
   const sort: Sort = params.sort === "budget" || params.sort === "places" ? params.sort : "recent";
   const [all, categories] = await Promise.all([getPublicProjects(), getCategories()]);
+  const countries = await getCountriesByUserIds(all.map((project) => project.clientId));
   const category = categories.find((item) => item.slug === params.category);
 
   const needle = q.toLowerCase();
@@ -204,6 +205,7 @@ export default async function ProjetsPage({
                           <div className="min-w-0">
                             <p className="text-[13px] font-medium text-muted">
                               {categoryName ? `${categoryName}, ` : ""}publié le {formatDate(project.publishedAt)}
+                              {countries.get(project.clientId) ? ` · client : ${countries.get(project.clientId)}` : ""}
                             </p>
                             <h2 className="mt-1.5 text-[22px] leading-snug text-ink group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
                               {project.title}

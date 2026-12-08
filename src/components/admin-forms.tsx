@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
-import { createClientByAdminAction, createProjectByAdminAction } from "@/app/actions/admin";
+import { createClientByAdminAction, createProjectByAdminAction, importClientsProjectsAction, type ImportState } from "@/app/actions/admin";
 import { Field, inputClass, textareaClass } from "@/components/ui";
 import type { ActionResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -117,11 +117,11 @@ export function AdminProjectForm({
         </select>
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Budget minimum (FCFA)" error={state.fieldErrors?.budgetMin}>
-          <input name="budgetMin" type="number" min="0" className={inputClass} defaultValue={100000} required />
+        <Field label="Budget minimum (€)" error={state.fieldErrors?.budgetMin}>
+          <input name="budgetMin" type="number" min="0" className={inputClass} defaultValue={500} required />
         </Field>
-        <Field label="Budget maximum (FCFA)" error={state.fieldErrors?.budgetMax}>
-          <input name="budgetMax" type="number" min="0" className={inputClass} defaultValue={500000} required />
+        <Field label="Budget maximum (€)" error={state.fieldErrors?.budgetMax}>
+          <input name="budgetMax" type="number" min="0" className={inputClass} defaultValue={2000} required />
         </Field>
       </div>
       <Field label="Délai (jours)" error={state.fieldErrors?.deadlineDays}>
@@ -131,6 +131,40 @@ export function AdminProjectForm({
         <input name="skills" className={inputClass} placeholder="Next.js, TypeScript, Figma" />
       </Field>
       <SubmitButton disabled={clients.length === 0}>Créer le projet</SubmitButton>
+    </form>
+  );
+}
+
+export function AdminImportForm() {
+  const [state, action] = useActionState<ImportState, FormData>(importClientsProjectsAction, initialState);
+  return (
+    <form action={action} className="space-y-4">
+      {state.message ? (
+        <div
+          role="status"
+          className={cn(
+            "rounded-panel border px-3.5 py-2.5 text-sm",
+            state.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-900",
+          )}
+        >
+          <p className="font-medium">{state.message}</p>
+          {state.report?.errors.length ? (
+            <ul className="mt-2 max-h-56 list-disc space-y-1 overflow-auto pl-5">
+              {state.report.errors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      <Field label="Fichier CSV">
+        <input name="file" type="file" accept=".csv,text/csv" className={inputClass} required />
+      </Field>
+      <label className="flex items-center gap-2 text-sm text-ink">
+        <input name="dryRun" type="checkbox" defaultChecked className="size-4 accent-[var(--color-accent-strong)]" />
+        Vérifier sans importer
+      </label>
+      <SubmitButton>Lancer</SubmitButton>
     </form>
   );
 }

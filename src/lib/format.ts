@@ -1,11 +1,12 @@
-export function formatMoney(amount: number, currency = "XAF") {
-  if (currency === "XAF") {
+export function formatMoney(amount: number, currency = "EUR") {
+  if (currency === "XAF" || currency === "XOF") {
     return `${new Intl.NumberFormat("fr-FR").format(amount)} FCFA`;
   }
   return new Intl.NumberFormat("fr-FR", {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 

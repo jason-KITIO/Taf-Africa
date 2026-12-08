@@ -119,6 +119,7 @@ export async function setupNewAccount(input: {
   name: string;
   role: Role;
   referralCode?: string;
+  country?: string;
 }) {
   await db.transaction(async (tx) => {
     if (input.role === "freelance") {
@@ -130,7 +131,7 @@ export async function setupNewAccount(input: {
           title: "",
           bio: "",
           city: "",
-          country: "",
+          country: input.country ?? "",
           languages: ["Français"],
           dailyRate: 0,
         })
@@ -138,7 +139,7 @@ export async function setupNewAccount(input: {
     } else {
       await tx
         .insert(s.clientProfiles)
-        .values({ userId: input.userId, companyName: "", city: "", country: "" })
+        .values({ userId: input.userId, companyName: "", city: "", country: input.country ?? "" })
         .onConflictDoNothing();
     }
 
@@ -404,3 +405,22 @@ export async function getRecommendedFreelancers(project: { clientId: string; ski
     .slice(0, 3);
 }
 
+
+/** Pays de chaque compte (profil client ou freelance), pour l'afficher à côté du nom. */
+export async function getCountriesByUserIds(ids: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return new Map();
+  const [clients, freelances] = await Promise.all([
+    db
+      .select({ id: s.clientProfiles.userId, country: s.clientProfiles.country })
+      .from(s.clientProfiles)
+      .where(inArray(s.clientProfiles.userId, unique)),
+    db
+      .select({ id: s.freelanceProfiles.userId, country: s.freelanceProfiles.country })
+      .from(s.freelanceProfiles)
+      .where(inArray(s.freelanceProfiles.userId, unique)),
+  ]);
+  const map = new Map<string, string>();
+  for (const row of [...clients, ...freelances]) if (row.country?.trim()) map.set(row.id, row.country.trim());
+  return map;
+}

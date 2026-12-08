@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { isKnownCountry } from "@/lib/countries";
 import { makeReferralCode } from "@/lib/data/core";
 import { setupNewAccount } from "@/lib/data/users";
 import { sendPasswordResetEmail, sendVerificationEmail } from "@/lib/email";
@@ -15,7 +16,7 @@ import { APP_URL } from "@/lib/site";
  */
 export const SIGNUP_COOKIE = "taf_signup";
 
-export function encodeSignupIntent(intent: { role: "client" | "freelance"; ref?: string }) {
+export function encodeSignupIntent(intent: { role: "client" | "freelance"; ref?: string; country?: string }) {
   return Buffer.from(JSON.stringify(intent)).toString("base64url");
 }
 
@@ -26,13 +27,16 @@ function readSignupIntent(cookieHeader: string | null | undefined) {
     .find((part) => part.startsWith(`${SIGNUP_COOKIE}=`))
     ?.slice(SIGNUP_COOKIE.length + 1);
   try {
-    const parsed = raw ? (JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as { role?: string; ref?: string }) : {};
+    const parsed = raw
+      ? (JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as { role?: string; ref?: string; country?: string })
+      : {};
     return {
       role: parsed.role === "freelance" ? ("freelance" as const) : ("client" as const),
       ref: typeof parsed.ref === "string" ? parsed.ref.slice(0, 40) : undefined,
+      country: isKnownCountry(parsed.country) ? parsed.country : undefined,
     };
   } catch {
-    return { role: "client" as const, ref: undefined };
+    return { role: "client" as const, ref: undefined, country: undefined };
   }
 }
 
@@ -101,7 +105,7 @@ export const auth = betterAuth({
         after: async (user, ctx) => {
           const intent = readSignupIntent(ctx?.headers?.get("cookie") ?? ctx?.request?.headers.get("cookie"));
           const role = (user as { role?: string }).role === "freelance" ? "freelance" : "client";
-          await setupNewAccount({ userId: user.id, name: user.name, role, referralCode: intent.ref });
+          await setupNewAccount({ userId: user.id, name: user.name, role, referralCode: intent.ref, country: intent.country });
         },
       },
     },

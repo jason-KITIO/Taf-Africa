@@ -22,7 +22,7 @@ export const paymentProviders = [
   "Moov Money",
   "Visa",
   "Mastercard",
-  "Stripe",
+  "Genuka Pay",
 ];
 
 export const valueProps: {
@@ -419,7 +419,7 @@ export const faqs: Faq[] = [
   {
     question: "Comment payer les crédits et abonnements ?",
     answer:
-      "Par Mobile Money (Orange Money, Wave, MTN MoMo, Moov Money) ou par carte bancaire via Stripe.",
+      "En ligne avec Genuka Pay : Mobile Money (Orange Money, MTN MoMo, Wave, Moov Money, Airtel Money selon le pays) ou carte bancaire au Cameroun. Les prix sont en euros, débités en franc CFA au taux fixe.",
   },
   {
     question: "Comment suis-je payé après une mission ?",
