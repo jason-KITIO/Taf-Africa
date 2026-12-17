@@ -6,7 +6,9 @@ export function AuthShell({
   panelDescription,
   children,
   footer,
+  notice,
 }: {
+  notice?: React.ReactNode;
   title: string;
   description: string;
   cues: string[];
@@ -25,6 +27,7 @@ export function AuthShell({
           <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:text-lg">
             {description}
           </p>
+          {notice ? <div className="mt-8 max-w-xl">{notice}</div> : null}
         </section>
 
         <section className="min-w-0 self-start rounded-card border border-line bg-surface p-6 sm:p-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">

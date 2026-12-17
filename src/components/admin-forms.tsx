@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { createClientByAdminAction, createProjectByAdminAction, importClientsProjectsAction, type ImportState } from "@/app/actions/admin";
@@ -48,10 +49,10 @@ function Notice({ state }: { state: ActionResult }) {
 }
 
 export function AdminClientForm() {
-  const [state, formAction] = useActionState(createClientByAdminAction, initialState);
+  const [state, formAction, pending] = useActionState(createClientByAdminAction, initialState);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <ActionForm action={formAction} pending={pending} resetKey={state.ok && state.message ? state : null} className="space-y-4">
       <Notice state={state} />
       <Field label="Nom complet" error={state.fieldErrors?.name}>
         <input name="name" className={inputClass} placeholder="Jean Traoré" required />
@@ -73,7 +74,7 @@ export function AdminClientForm() {
         <input name="companyName" className={inputClass} placeholder="Nom de l'entreprise" />
       </Field>
       <SubmitButton>Créer le client</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -84,10 +85,10 @@ export function AdminProjectForm({
   clients: AdminClientOption[];
   categories: AdminCategoryOption[];
 }) {
-  const [state, formAction] = useActionState(createProjectByAdminAction, initialState);
+  const [state, formAction, pending] = useActionState(createProjectByAdminAction, initialState);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <ActionForm action={formAction} pending={pending} resetKey={state.ok && state.message ? state : null} className="space-y-4">
       <Notice state={state} />
       <Field label="Client" error={state.fieldErrors?.clientId}>
         <select name="clientId" className={inputClass} defaultValue="" required>
@@ -131,14 +132,14 @@ export function AdminProjectForm({
         <input name="skills" className={inputClass} placeholder="Next.js, TypeScript, Figma" />
       </Field>
       <SubmitButton disabled={clients.length === 0}>Créer le projet</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function AdminImportForm() {
-  const [state, action] = useActionState<ImportState, FormData>(importClientsProjectsAction, initialState);
+  const [state, action, pending] = useActionState<ImportState, FormData>(importClientsProjectsAction, initialState);
   return (
-    <form action={action} className="space-y-4">
+    <ActionForm action={action} pending={pending} className="space-y-4">
       {state.message ? (
         <div
           role="status"
@@ -165,6 +166,6 @@ export function AdminImportForm() {
         Vérifier sans importer
       </label>
       <SubmitButton>Lancer</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

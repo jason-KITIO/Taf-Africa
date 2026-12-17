@@ -308,9 +308,9 @@ export const clientSteps: Step[] = [
       "Compare les profils, les réalisations et les devis. Une offre simple coûte 1 crédit, une offre premium 15 crédits et 4 au maximum par mission.",
   },
   {
-    title: "Choisis et paie en sécurité",
+    title: "Choisis et paie en direct",
     description:
-      "Échange par messagerie, valide ton freelance, puis paie par Mobile Money ou carte. Les fonds sont libérés à la livraison.",
+      "Échange par messagerie, valide ton freelance, puis paie-le directement. Taf Africa ne bloque jamais ton argent.",
   },
 ];
 

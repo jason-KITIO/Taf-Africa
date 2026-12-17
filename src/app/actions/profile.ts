@@ -64,5 +64,5 @@ export async function addPortfolioAction(
   });
   if (!item) return { ok: false, message: "Profil freelance introuvable." };
   revalidatePath("/profil");
-  return { ok: true, message: "Réalisateur ajouté au portfolio." };
+  return { ok: true, message: "Réalisation ajoutée au portfolio." };
 }

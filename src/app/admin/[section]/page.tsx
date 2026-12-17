@@ -3,7 +3,7 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import {
   adjustCreditsAction,
   moderateProjectAction,
-  renewSubscriptionsAction,
+  expireSubscriptionsAction,
   resolveReportAction,
   toggleBanAction,
 } from "@/app/actions/admin";
@@ -432,12 +432,12 @@ async function PaymentsSection() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium text-ink">Renouvellements de 30 jours</h2>
-            <p className="mt-1 text-sm text-muted">Crédite les comptes dont la période est terminée.</p>
+            <h2 className="text-base font-medium text-ink">Fins de formule</h2>
+            <p className="mt-1 text-sm text-muted">Termine les formules arrivées à échéance sans nouveau paiement. La tâche quotidienne le fait déjà à 6 h.</p>
           </div>
-          <form action={renewSubscriptionsAction}>
+          <form action={expireSubscriptionsAction}>
             <button type="submit" className="rounded-ctl bg-accent-strong px-4 py-2 text-sm font-medium text-paper press">
-              Lancer le renouvellement
+              Traiter les fins de formule
             </button>
           </form>
         </div>

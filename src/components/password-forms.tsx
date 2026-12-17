@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/action-form";
 import Link from "next/link";
 import { useActionState } from "react";
 import { forgotPasswordAction, resetPasswordAction } from "@/app/actions/auth";
@@ -13,9 +14,9 @@ function FieldError({ message }: { message?: string }) {
 }
 
 export function ForgotPasswordForm() {
-  const [state, action] = useActionState(forgotPasswordAction, initialState);
+  const [state, action, pending] = useActionState(forgotPasswordAction, initialState);
   return (
-    <form action={action} className="space-y-5">
+    <ActionForm action={action} pending={pending} className="space-y-5">
       <Notice state={state} />
       <label className="block">
         <span className="text-sm font-medium text-ink">Adresse e-mail du compte</span>
@@ -30,14 +31,14 @@ export function ForgotPasswordForm() {
           Retour à la connexion
         </Link>
       </p>
-    </form>
+    </ActionForm>
   );
 }
 
 export function ResetPasswordForm({ token }: { token: string }) {
-  const [state, action] = useActionState(resetPasswordAction, initialState);
+  const [state, action, pending] = useActionState(resetPasswordAction, initialState);
   return (
-    <form action={action} className="space-y-5">
+    <ActionForm action={action} pending={pending} className="space-y-5">
       <Notice state={state} />
       <input type="hidden" name="token" value={token} />
       <label className="block">
@@ -55,6 +56,6 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <FieldError message={state.fieldErrors?.confirm} />
       </label>
       <SubmitButton className="min-h-12 w-full">Changer le mot de passe</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

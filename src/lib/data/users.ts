@@ -305,6 +305,20 @@ export async function setIdentityVerified(adminId: string, userId: string, verif
   });
 }
 
+/** Parrain d'un code d'invitation, pour la page d'inscription. Seul le prénom est montré. */
+export async function getReferrerByCode(code: string | undefined) {
+  const clean = code?.trim().toUpperCase();
+  if (!clean || clean.length > 40) return undefined;
+  const [row] = await db
+    .select({ name: s.user.name, banned: s.user.banned })
+    .from(s.user)
+    .where(eq(s.user.referralCode, clean))
+    .limit(1);
+  if (!row || row.banned) return undefined;
+  const first = row.name.trim().split(/\s+/)[0] ?? "";
+  return { firstName: first.charAt(0).toUpperCase() + first.slice(1), code: clean };
+}
+
 export async function getReferralStats(userId: string) {
   const [user] = await db.select({ code: s.user.referralCode }).from(s.user).where(eq(s.user.id, userId)).limit(1);
   const rows = await db

@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm, useActionPending } from "@/components/action-form";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import {
@@ -13,7 +14,9 @@ import type { ActionResult, Quote } from "@/lib/types";
 const initialState: ActionResult = { ok: true, message: "" };
 
 function SubmitButton({ children }: { children: React.ReactNode }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const actionPending = useActionPending();
+  const pending = status.pending || actionPending;
   return (
     <button
       type="submit"
@@ -52,9 +55,9 @@ export function CompleteMissionForm({ quoteId }: { quoteId: string }) {
 }
 
 export function ReviewForm({ quote }: { quote: Quote }) {
-  const [state, action] = useActionState(submitReviewAction, initialState);
+  const [state, action, pending] = useActionState(submitReviewAction, initialState);
   return (
-    <form action={action} className="space-y-3">
+    <ActionForm action={action} pending={pending} resetKey={state.ok && state.message ? state : null} className="space-y-3">
       <Notice state={state} />
       <input type="hidden" name="quoteId" value={quote.id} />
       <Field label="Note" error={state.fieldErrors?.rating}>
@@ -74,14 +77,14 @@ export function ReviewForm({ quote }: { quote: Quote }) {
         />
       </Field>
       <SubmitButton>Publier mon avis</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function DisputeForm({ quoteId }: { quoteId: string }) {
-  const [state, action] = useActionState(openDisputeAction, initialState);
+  const [state, action, pending] = useActionState(openDisputeAction, initialState);
   return (
-    <form action={action} className="space-y-3">
+    <ActionForm action={action} pending={pending} resetKey={state.ok && state.message ? state : null} className="space-y-3">
       <Notice state={state} />
       <input type="hidden" name="quoteId" value={quoteId} />
       <Field label="Motif" error={state.fieldErrors?.reason}>
@@ -91,6 +94,6 @@ export function DisputeForm({ quoteId }: { quoteId: string }) {
         <textarea name="details" className={textareaClass} rows={3} placeholder="Expliquez le problème" />
       </Field>
       <SubmitButton>Ouvrir un litige</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

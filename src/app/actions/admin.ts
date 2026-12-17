@@ -8,7 +8,7 @@ import {
   adjustCredits,
   createProject,
   findUserById,
-  renewSubscriptions,
+  expireSubscriptions,
   resolveReport,
   setProjectStatus,
   setUserBanned,
@@ -56,9 +56,10 @@ export async function adjustCreditsAction(formData: FormData) {
   revalidatePath("/admin/users");
 }
 
-export async function renewSubscriptionsAction() {
+/** Même travail que la tâche quotidienne pour les fins de période, sans les e-mails. */
+export async function expireSubscriptionsAction() {
   await requireRole("admin");
-  await renewSubscriptions();
+  await expireSubscriptions();
   revalidatePath("/admin/payments");
   revalidatePath("/abonnements");
 }

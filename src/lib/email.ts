@@ -1,5 +1,5 @@
 import "server-only";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { Resend } from "resend";
 import { APP_URL } from "@/lib/site";
 
@@ -108,6 +108,37 @@ export async function sendCommissionReminderEmail(input: {
     input.to,
     `Rappel : commission ${input.number} à régler`,
     layout({ heading: "Commission à régler", paragraphs, cta: { label: "Voir mes commissions", url } }),
+    `${paragraphs.join("\n\n")}\n\n${url}`,
+  );
+}
+
+/** 3 jours avant la fin : rien n'est prélevé automatiquement, le freelance renouvelle en payant. */
+export async function sendRenewalReminderEmail(input: { to: string; name: string; planName: string; endsAt: string }) {
+  const paragraphs = [
+    `Bonjour ${input.name},`,
+    `Votre formule ${input.planName} se termine le ${formatDate(input.endsAt)}.`,
+    "Rien n'est prélevé automatiquement. Pour garder vos crédits et continuer à envoyer des offres, renouvelez-la en Mobile Money depuis la page Abonnement. Les 30 jours s'ajoutent à la suite de la période en cours.",
+  ];
+  const url = `${APP_URL}/abonnements`;
+  await send(
+    input.to,
+    `Votre formule ${input.planName} se termine le ${formatDate(input.endsAt)}`,
+    layout({ heading: "Votre formule se termine bientôt", paragraphs, cta: { label: "Renouveler ma formule", url } }),
+    `${paragraphs.join("\n\n")}\n\n${url}`,
+  );
+}
+
+export async function sendSubscriptionEndedEmail(input: { to: string; name: string; planName: string }) {
+  const paragraphs = [
+    `Bonjour ${input.name},`,
+    `Votre formule ${input.planName} a pris fin et vos crédits restants ont expiré.`,
+    "Vous pouvez choisir une formule à tout moment pour recevoir de nouveaux crédits.",
+  ];
+  const url = `${APP_URL}/abonnements`;
+  await send(
+    input.to,
+    `Votre formule ${input.planName} a pris fin`,
+    layout({ heading: "Formule terminée", paragraphs, cta: { label: "Choisir une formule", url } }),
     `${paragraphs.join("\n\n")}\n\n${url}`,
   );
 }
