@@ -1,7 +1,9 @@
 import "server-only";
-import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, lte, sql } from "drizzle-orm";
+import { formatDate } from "@/lib/format";
 import type { ActionResult, Invoice, PaidPlanCode, Plan, Subscription } from "@/lib/types";
 import {
+  DAY,
   daysFromNow,
   db,
   isoReq,
@@ -90,6 +92,37 @@ export async function activateSubscription(
 ) {
   const { userId, plan, paymentId } = input;
   await lockUser(tx, userId);
+  const [current] = await tx
+    .select()
+    .from(s.subscriptions)
+    .where(and(eq(s.subscriptions.userId, userId), eq(s.subscriptions.status, "active")))
+    .limit(1);
+  if (current && current.planId === plan.id && current.currentPeriodEnd.getTime() > Date.now()) {
+    // Renouvellement avant la date de fin : les 30 jours s'ajoutent à la suite, les crédits restants sont gardés.
+    const end = new Date(current.currentPeriodEnd.getTime() + 30 * DAY);
+    await tx
+      .update(s.subscriptions)
+      .set({ currentPeriodEnd: end, cancelAtPeriodEnd: false })
+      .where(eq(s.subscriptions.id, current.id));
+    await tx.insert(s.creditLedger).values({
+      userId,
+      subscriptionId: current.id,
+      delta: plan.monthlyCredits,
+      reason: "plan_renewal",
+      note: `Renouvellement ${plan.name}`,
+    });
+    await tx.update(s.payments).set({ subscriptionId: current.id }).where(eq(s.payments.id, paymentId));
+    await tx.insert(s.invoices).values({ paymentId, number: await nextNumber(tx, "FA", s.invoices) });
+    await notify(
+      tx,
+      userId,
+      "subscription",
+      "Formule renouvelée",
+      `Paiement reçu. Votre formule ${plan.name} continue jusqu'au ${formatDate(end.toISOString())}, avec ${plan.monthlyCredits} crédits en plus.`,
+      "/abonnements",
+    );
+    return;
+  }
   await tx
     .update(s.subscriptions)
     .set({ status: "canceled", cancelAtPeriodEnd: true, canceledAt: new Date() })
@@ -137,18 +170,72 @@ export async function cancelSubscription(userId: string): Promise<ActionResult> 
   return { ok: true, message: "Résiliation programmée à la fin de la période." };
 }
 
-/** Fin de période : expire les abonnements résiliés, renouvelle les autres (crédits remis à zéro puis rechargés). */
-export async function renewSubscriptions(at = new Date()) {
+export const RENEWAL_REMINDER_TITLE = "Votre formule se termine bientôt";
+const REMINDER_DAYS = 3;
+
+/**
+ * Rappel 3 jours avant la fin de la formule. Le Mobile Money ne permet pas de prélèvement automatique :
+ * le freelance renouvelle en payant de nouveau. Un seul rappel par fin de période (repéré par sa notification).
+ */
+export async function sendRenewalReminders(at = new Date()) {
   const due = await db
-    .select({ sub: s.subscriptions, plan: s.plans })
+    .select({ sub: s.subscriptions, plan: s.plans, email: s.user.email, name: s.user.name })
     .from(s.subscriptions)
     .innerJoin(s.plans, eq(s.plans.id, s.subscriptions.planId))
-    .where(and(eq(s.subscriptions.status, "active"), lte(s.subscriptions.currentPeriodEnd, at)));
-  let renewed = 0;
-  for (const { sub, plan } of due) {
+    .innerJoin(s.user, eq(s.user.id, s.subscriptions.userId))
+    .where(
+      and(
+        eq(s.subscriptions.status, "active"),
+        eq(s.subscriptions.cancelAtPeriodEnd, false),
+        gt(s.subscriptions.currentPeriodEnd, at),
+        lte(s.subscriptions.currentPeriodEnd, new Date(at.getTime() + REMINDER_DAYS * DAY)),
+      ),
+    );
+  const sent: { email: string; name: string; planName: string; endsAt: string }[] = [];
+  for (const { sub, plan, email, name } of due) {
     await db.transaction(async (tx) => {
       await lockUser(tx, sub.userId);
-      // L'idempotence tient à la fin de période : un second passage ne retrouve plus la ligne.
+      const windowStart = new Date(sub.currentPeriodEnd.getTime() - (REMINDER_DAYS + 1) * DAY);
+      const [already] = await tx
+        .select({ id: s.notifications.id })
+        .from(s.notifications)
+        .where(
+          and(
+            eq(s.notifications.userId, sub.userId),
+            eq(s.notifications.title, RENEWAL_REMINDER_TITLE),
+            gte(s.notifications.createdAt, windowStart),
+          ),
+        )
+        .limit(1);
+      if (already) return;
+      const endsAt = sub.currentPeriodEnd.toISOString();
+      await notify(
+        tx,
+        sub.userId,
+        "subscription",
+        RENEWAL_REMINDER_TITLE,
+        `Votre formule ${plan.name} se termine le ${formatDate(endsAt)}. Renouvelez-la pour garder vos crédits et continuer à envoyer des offres.`,
+        "/abonnements",
+      );
+      sent.push({ email, name, planName: plan.name, endsAt });
+    });
+  }
+  return sent;
+}
+
+/** Fin de période : sans nouveau paiement, la formule prend fin et les crédits restants expirent. Rien n'est renouvelé gratuitement. */
+export async function expireSubscriptions(at = new Date()) {
+  const due = await db
+    .select({ sub: s.subscriptions, plan: s.plans, email: s.user.email, name: s.user.name })
+    .from(s.subscriptions)
+    .innerJoin(s.plans, eq(s.plans.id, s.subscriptions.planId))
+    .innerJoin(s.user, eq(s.user.id, s.subscriptions.userId))
+    .where(and(eq(s.subscriptions.status, "active"), lte(s.subscriptions.currentPeriodEnd, at)));
+  const expired: { email: string; name: string; planName: string; notify: boolean }[] = [];
+  for (const { sub, plan, email, name } of due) {
+    await db.transaction(async (tx) => {
+      await lockUser(tx, sub.userId);
+      // Relecture sous verrou : un paiement a pu prolonger la formule entre-temps.
       const [fresh] = await tx
         .select({ end: s.subscriptions.currentPeriodEnd, status: s.subscriptions.status })
         .from(s.subscriptions)
@@ -161,29 +248,22 @@ export async function renewSubscriptions(at = new Date()) {
           subscriptionId: sub.id,
           delta: -balance,
           reason: "expiry",
-          note: "Fin de période",
+          note: "Fin de la formule",
         });
       }
-      if (sub.cancelAtPeriodEnd) {
-        await tx.update(s.subscriptions).set({ status: "expired" }).where(eq(s.subscriptions.id, sub.id));
-        await notify(tx, sub.userId, "subscription", "Abonnement terminé", `Votre formule ${plan.name} a pris fin.`, "/abonnements");
-        return;
-      }
-      await tx.insert(s.creditLedger).values({
-        userId: sub.userId,
-        subscriptionId: sub.id,
-        delta: plan.monthlyCredits,
-        reason: "plan_renewal",
-        note: `Renouvellement ${plan.name}`,
-      });
-      await tx
-        .update(s.subscriptions)
-        .set({ currentPeriodStart: at, currentPeriodEnd: new Date(at.getTime() + 30 * 86_400_000) })
-        .where(eq(s.subscriptions.id, sub.id));
-      renewed += 1;
+      await tx.update(s.subscriptions).set({ status: "expired" }).where(eq(s.subscriptions.id, sub.id));
+      await notify(
+        tx,
+        sub.userId,
+        "subscription",
+        "Formule terminée",
+        `Votre formule ${plan.name} a pris fin. Choisissez une formule pour retrouver des crédits.`,
+        "/abonnements",
+      );
+      expired.push({ email, name, planName: plan.name, notify: !sub.cancelAtPeriodEnd });
     });
   }
-  return renewed;
+  return expired;
 }
 
 export async function adjustCredits(userId: string, delta: number, note: string): Promise<ActionResult> {

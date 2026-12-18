@@ -1,0 +1,5 @@
+﻿client_nom;client_email;client_entreprise;client_pays;client_ville;client_telephone;projet_titre;projet_description;projet_categorie;budget_min_eur;budget_max_eur;delai_jours;competences
+Awa Koné;awa.kone@exemple.com;Boutique Awa;Côte d'Ivoire;Abidjan;+225 07 00 00 00 00;Boutique en ligne pour une marque de pagnes;Catalogue d'une centaine de produits, panier, paiement Mobile Money et espace client. Le site doit être rapide sur téléphone.;fullstack;800;1500;30;Next.js|Mobile Money|SEO
+Awa Koné;awa.kone@exemple.com;Boutique Awa;Côte d'Ivoire;Abidjan;+225 07 00 00 00 00;Logo et charte graphique de la boutique;Nouveau logo, palette de couleurs et déclinaisons pour les réseaux sociaux et les étiquettes des produits.;logo-identite;200;450;14;Logo|Identité visuelle
+Jean Mbarga;jean.mbarga@exemple.com;Mbarga Transport;Cameroun;Douala;+237 6 70 00 00 00;Application de suivi des colis;Application web pour suivre les colis entre Douala et Yaoundé : saisie des envois, statut en temps réel et SMS au destinataire.;back-end;1500;3000;45;Node.js|PostgreSQL|SMS
+Fatima Sow;fatima.sow@exemple.com;;Sénégal;Dakar;;;;;;;;

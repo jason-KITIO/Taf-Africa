@@ -132,6 +132,10 @@ export default async function OffresPage() {
                             ? clientProfile?.companyName || "Client Taf Africa"
                             : "Abonnement requis pour voir le client"}
                       </p>
+                      <p className="text-xs text-muted">
+                        Pays :{" "}
+                        {(user.role === "client" ? freelance?.country : clientProfile?.country) || "non renseigné"}
+                      </p>
                     </div>
                   </div>
 

@@ -1,7 +1,8 @@
 "use client";
 
+import { ActionForm, useActionPending } from "@/components/action-form";
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { loginAction, registerAction } from "@/app/actions/auth";
 import { addPortfolioAction, updateProfileAction } from "@/app/actions/profile";
@@ -11,6 +12,9 @@ import { sendMessageAction } from "@/app/actions/messages";
 import { subscribeAction } from "@/app/actions/billing";
 import type { ActionResult, Plan, Role } from "@/lib/types";
 import { Field, inputClass, textareaClass } from "@/components/ui";
+import { COUNTRIES } from "@/lib/countries";
+import { formatDate, formatMoney } from "@/lib/format";
+import { planPriceEur, toFcfa } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const initialState: ActionResult = { ok: true, message: "" };
@@ -23,13 +27,17 @@ export function SubmitButton({
   className,
   disabled,
   variant = "primary",
+  pendingLabel = "Traitement…",
 }: {
   children: React.ReactNode;
   className?: string;
   disabled?: boolean;
   variant?: "primary" | "secondary";
+  pendingLabel?: string;
 }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const actionPending = useActionPending();
+  const pending = status.pending || actionPending;
   return (
     <button
       type="submit"
@@ -42,7 +50,7 @@ export function SubmitButton({
         className,
       )}
     >
-      {pending ? "Traitement…" : children}
+      {pending ? pendingLabel : children}
     </button>
   );
 }
@@ -72,13 +80,13 @@ export function AuthForm({
   defaultRole?: "client" | "freelance";
   referralCode?: string;
 }) {
-  const [state, formAction] = useActionState(
+  const [state, formAction, pending] = useActionState(
     mode === "login" ? loginAction : registerAction,
     initialState,
   );
 
   return (
-    <form action={formAction} className="space-y-5">
+    <ActionForm action={formAction} pending={pending} className="space-y-5">
       <Notice state={state} />
       {mode === "register" ? (
         <label className="block">
@@ -96,6 +104,26 @@ export function AuthForm({
             <span className="mt-1.5 block text-xs font-medium text-red-600">
               {state.fieldErrors.name}
             </span>
+          ) : null}
+        </label>
+      ) : null}
+      {mode === "register" ? (
+        <label className="block">
+          <span className="text-sm font-medium text-ink">Pays</span>
+          <span className="mt-2 block">
+            <select name="country" className={authInputClass} defaultValue="" required>
+              <option value="" disabled>
+                Choisissez votre pays
+              </option>
+              {COUNTRIES.map((country) => (
+                <option key={country} value={country}>
+                  {country}
+                </option>
+              ))}
+            </select>
+          </span>
+          {state.fieldErrors?.country ? (
+            <span className="mt-1.5 block text-xs font-medium text-red-600">{state.fieldErrors.country}</span>
           ) : null}
         </label>
       ) : null}
@@ -220,7 +248,7 @@ export function AuthForm({
           </>
         )}
       </p>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -243,9 +271,9 @@ export function ProfileForm({
     isPublic: boolean;
   };
 }) {
-  const [state, formAction] = useActionState(updateProfileAction, initialState);
+  const [state, formAction, pending] = useActionState(updateProfileAction, initialState);
   return (
-    <form action={formAction} className="space-y-5">
+    <ActionForm action={formAction} pending={pending} className="space-y-5">
       <Notice state={state} />
       <Field label="Nom complet" error={state.fieldErrors?.name}>
         <input name="name" className={inputClass} defaultValue={user.name} required />
@@ -266,7 +294,7 @@ export function ProfileForm({
               <input name="languages" className={inputClass} defaultValue={values.languages.join(", ")} />
             </Field>
           </div>
-          <Field label="Tarif journalier (FCFA)" error={state.fieldErrors?.dailyRate}>
+          <Field label="Tarif journalier (€)" error={state.fieldErrors?.dailyRate}>
             <input name="dailyRate" type="number" min="0" className={inputClass} defaultValue={values.dailyRate} />
           </Field>
           <div className="flex flex-wrap gap-5">
@@ -291,21 +319,31 @@ export function ProfileForm({
           <input name="city" className={inputClass} defaultValue={values.city} />
         </Field>
         <Field label="Pays">
-          <input name="country" className={inputClass} defaultValue={values.country} />
+          <select name="country" className={inputClass} defaultValue={values.country}>
+            <option value="">Non renseigné</option>
+            {(COUNTRIES as readonly string[]).includes(values.country) || !values.country ? null : (
+              <option value={values.country}>{values.country}</option>
+            )}
+            {COUNTRIES.map((country) => (
+              <option key={country} value={country}>
+                {country}
+              </option>
+            ))}
+          </select>
         </Field>
         <Field label="Téléphone">
           <input name="phone" className={inputClass} defaultValue={values.phone} />
         </Field>
       </div>
       <SubmitButton>Enregistrer le profil</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function PortfolioForm() {
-  const [state, formAction] = useActionState(addPortfolioAction, initialState);
+  const [state, formAction, pending] = useActionState(addPortfolioAction, initialState);
   return (
-    <form action={formAction} className="space-y-4">
+    <ActionForm action={formAction} pending={pending} resetKey={state.ok && state.message ? state : null} className="space-y-4">
       <Notice state={state} />
       <Field label="Titre de la réalisation">
         <input name="title" className={inputClass} placeholder="Refonte d'une boutique e-commerce" required />
@@ -317,7 +355,7 @@ export function PortfolioForm() {
         <input name="link" className={inputClass} placeholder="https://…" />
       </Field>
       <SubmitButton variant="secondary">Ajouter au portfolio</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -328,9 +366,9 @@ export function ProjectForm({
   categories: { name: string; slug: string }[];
   skills: string[];
 }) {
-  const [state, formAction] = useActionState(createProjectAction, initialState);
+  const [state, formAction, pending] = useActionState(createProjectAction, initialState);
   return (
-    <form action={formAction} className="space-y-5">
+    <ActionForm action={formAction} pending={pending} className="space-y-5">
       <Notice state={state} />
       <Field label="Titre du projet" error={state.fieldErrors?.title}>
         <input name="title" className={inputClass} placeholder="Refonte e-commerce pour une marque de mode" required />
@@ -354,11 +392,11 @@ export function ProjectForm({
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Budget minimum (FCFA)" error={state.fieldErrors?.budgetMin}>
-          <input name="budgetMin" type="number" min="0" className={inputClass} defaultValue={300000} required />
+        <Field label="Budget minimum (€)" error={state.fieldErrors?.budgetMin}>
+          <input name="budgetMin" type="number" min="0" className={inputClass} defaultValue={500} required />
         </Field>
-        <Field label="Budget maximum (FCFA)" error={state.fieldErrors?.budgetMax}>
-          <input name="budgetMax" type="number" min="0" className={inputClass} defaultValue={900000} required />
+        <Field label="Budget maximum (€)" error={state.fieldErrors?.budgetMax}>
+          <input name="budgetMax" type="number" min="0" className={inputClass} defaultValue={1500} required />
         </Field>
       </div>
       <Field label="Compétences recherchées" hint="Séparées par des virgules.">
@@ -373,7 +411,7 @@ export function ProjectForm({
         <input name="attachmentNames" className={inputClass} placeholder="brief.pdf, maquettes.fig" />
       </Field>
       <SubmitButton>Publier le projet</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -386,12 +424,12 @@ export function QuoteForm({
   credits: number;
   premiumCount: number;
 }) {
-  const [state, formAction] = useActionState(submitQuoteAction, initialState);
+  const [state, formAction, pending] = useActionState(submitQuoteAction, initialState);
   const [type, setType] = useState<"simple" | "premium">("simple");
   const cost = type === "premium" ? 15 : 1;
   const enough = credits >= cost;
   return (
-    <form action={formAction} className="space-y-5">
+    <ActionForm action={formAction} pending={pending} className="space-y-5">
       <Notice state={state} />
       <input type="hidden" name="projectId" value={projectId} />
       <Field label="Type d'offre">
@@ -425,7 +463,7 @@ export function QuoteForm({
         </div>
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Prix proposé (FCFA)" error={state.fieldErrors?.price}>
+        <Field label="Prix proposé (€)" error={state.fieldErrors?.price}>
           <input name="price" type="number" min="1000" className={inputClass} required />
         </Field>
         <Field label="Délai de livraison (jours)" error={state.fieldErrors?.deliveryDays}>
@@ -447,18 +485,14 @@ export function QuoteForm({
         ) : null}
       </div>
       <SubmitButton disabled={!enough}>Envoyer l&apos;offre et ouvrir le chat</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
 export function MessageForm({ conversationId }: { conversationId: string }) {
-  const [state, formAction] = useActionState(sendMessageAction, initialState);
-  const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok && state.message) formRef.current?.reset();
-  }, [state]);
+  const [state, formAction, pending] = useActionState(sendMessageAction, initialState);
   return (
-    <form ref={formRef} action={formAction} className="space-y-3">
+    <ActionForm action={formAction} pending={pending} resetKey={state.ok && state.message ? state : null} className="space-y-3">
       <Notice state={state} />
       <input type="hidden" name="conversationId" value={conversationId} />
       <textarea
@@ -468,48 +502,103 @@ export function MessageForm({ conversationId }: { conversationId: string }) {
         required
       />
       <SubmitButton>Envoyer le message</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 
-export function SubscribeForm({ plans }: { plans: Plan[] }) {
-  const [planCode, setPlanCode] = useState(plans[0]?.code ?? "pro");
-  const selected = plans.find((plan) => plan.code === planCode) ?? plans[0];
-  const [state, formAction] = useActionState(subscribeAction, initialState);
+/**
+ * Les formules, chacune avec son bouton de paiement : un clic ouvre directement la page Genuka Pay pour cette formule.
+ * Sur la formule en cours, le bouton renouvelle (30 jours de plus à la suite de la date de fin).
+ */
+export function PlanPicker({
+  plans,
+  currentCode,
+  currentEnd,
+}: {
+  plans: Plan[];
+  currentCode: string;
+  currentEnd?: string;
+}) {
   return (
-    <form action={formAction} className="space-y-5">
-      <Notice state={state} />
-      <Field label="Formule">
-        <select
-          name="planCode"
-          className={inputClass}
-          value={planCode}
-          onChange={(event) => setPlanCode(event.target.value as typeof planCode)}
-        >
-          {plans.map((plan) => (
-            <option key={plan.code} value={plan.code}>
-              {plan.name} — {plan.monthlyCredits} crédits / 30 jours
-            </option>
-          ))}
-        </select>
-      </Field>
-      <div className="rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">
-        À payer : <strong className="tnum text-ink">{selected?.priceXaf.toLocaleString("fr-FR")} FCFA</strong> pour 30 jours ·{" "}
-        <strong className="tnum text-ink">{selected?.monthlyCredits} crédits</strong>
+    <div className="grid gap-4 md:grid-cols-3">
+      {plans.map((plan) => (
+        <PlanCard
+          key={plan.code}
+          plan={plan}
+          isCurrent={plan.code === currentCode}
+          hasOtherPlan={Boolean(currentEnd) && plan.code !== currentCode}
+          currentEnd={currentEnd}
+        />
+      ))}
+    </div>
+  );
+}
+
+function PlanCard({
+  plan,
+  isCurrent,
+  hasOtherPlan,
+  currentEnd,
+}: {
+  plan: Plan;
+  isCurrent: boolean;
+  hasOtherPlan: boolean;
+  currentEnd?: string;
+}) {
+  const [state, formAction, pending] = useActionState(subscribeAction, initialState);
+  const eur = planPriceEur(plan);
+  const fcfa = formatMoney(toFcfa(eur, "EUR"), "XAF");
+  return (
+    <ActionForm
+      action={formAction}
+      pending={pending}
+      className={cn(
+        "flex flex-col rounded-card border bg-surface p-5",
+        isCurrent || plan.isFeatured ? "border-accent-strong" : "border-line",
+      )}
+    >
+      <input type="hidden" name="planCode" value={plan.code} />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display text-base font-normal text-ink">{plan.name}</h3>
+        {isCurrent ? (
+          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Votre formule</span>
+        ) : plan.isFeatured ? (
+          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-deep">Populaire</span>
+        ) : null}
       </div>
-      <SubmitButton>Payer {selected?.priceXaf.toLocaleString("fr-FR")} FCFA</SubmitButton>
-      <p className="text-[13px] leading-relaxed text-muted">
-        Vous payez sur la page sécurisée de Genuka Pay, par Mobile Money ou par carte. La formule et les crédits
-        s&apos;activent dès que le paiement est confirmé.
+      <p className="tnum mt-3 font-display text-2xl font-normal text-ink">
+        {formatMoney(eur, "EUR")}
+        <span className="ml-1 text-sm font-medium text-muted">/ 30 jours</span>
       </p>
-    </form>
+      <p className="tnum mt-1 text-[13px] text-muted">soit {fcfa}, payés en Mobile Money</p>
+      <p className="mt-2 text-sm text-muted">{plan.description}</p>
+      <ul className="mt-4 space-y-2 text-sm text-ink-soft">
+        {plan.features.map((feature) => (
+          <li key={feature} className="flex gap-2">
+            <span className="text-accent-deep">•</span>
+            {feature}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto space-y-2 pt-5">
+        <Notice state={state} />
+        <SubmitButton className="w-full" variant={isCurrent || plan.isFeatured ? "primary" : "secondary"} pendingLabel="Ouverture du paiement…">
+          {isCurrent ? `Renouveler · ${fcfa}` : `Choisir · ${fcfa}`}
+        </SubmitButton>
+        {isCurrent && currentEnd ? (
+          <p className="text-[13px] leading-snug text-muted">30 jours de plus après le {formatDate(currentEnd)}, crédits restants gardés.</p>
+        ) : hasOtherPlan ? (
+          <p className="text-[13px] leading-snug text-muted">Remplace votre formule actuelle dès le paiement. Vos crédits restants sont remplacés par ceux de cette formule.</p>
+        ) : null}
+      </div>
+    </ActionForm>
   );
 }
 
 export function ReportForm({ projectId }: { projectId: string }) {
-  const [state, formAction] = useActionState(reportProjectAction, initialState);
+  const [state, formAction, pending] = useActionState(reportProjectAction, initialState);
   return (
-    <form action={formAction} className="space-y-4">
+    <ActionForm action={formAction} pending={pending} resetKey={state.ok && state.message ? state : null} className="space-y-4">
       <Notice state={state} />
       <input type="hidden" name="projectId" value={projectId} />
       <Field label="Motif" error={state.fieldErrors?.reason}>
@@ -525,6 +614,6 @@ export function ReportForm({ projectId }: { projectId: string }) {
         <textarea name="details" className={textareaClass} />
       </Field>
       <SubmitButton variant="secondary">Signaler ce projet</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

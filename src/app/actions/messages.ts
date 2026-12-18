@@ -12,16 +12,17 @@ export async function sendMessageAction(
   formData: FormData,
 ): Promise<ActionResult> {
   const user = await requireUser();
+  const conversationId = String(formData.get("conversationId") ?? "");
   const parsed = messageSchema.safeParse({ body: formData.get("body") });
   if (!parsed.success) {
     return { ok: false, message: "Message invalide.", fieldErrors: fieldErrors(parsed.error) };
   }
   const result = await sendMessage({
-    conversationId: String(formData.get("conversationId") ?? ""),
+    conversationId,
     senderId: user.id,
     body: parsed.data.body,
   });
-  if (result.ok) revalidatePath(`/messagerie/${formData.get("conversationId")}`);
+  if (result.ok) revalidatePath(`/messagerie/${conversationId}`);
   return result;
 }
 

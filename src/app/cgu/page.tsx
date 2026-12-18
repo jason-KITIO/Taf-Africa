@@ -34,7 +34,7 @@ export default function CguPage() {
           <Card>
             <h2 className="text-lg font-medium text-ink">Abonnements</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Les formules sont renouvelées tous les 30 jours. La résiliation prend effet à la fin de la période en cours. Les crédits non utilisés expirent au renouvellement.
+              Chaque formule dure 30 jours. Rien n&apos;est prélevé automatiquement : un rappel est envoyé 3 jours avant la fin, et vous renouvelez en payant de nouveau. Payée avant la date de fin, la nouvelle période s&apos;ajoute à la suite et vos crédits restants sont gardés. Sans renouvellement, la formule prend fin à sa date et les crédits non utilisés expirent.
             </p>
           </Card>
           <Card>

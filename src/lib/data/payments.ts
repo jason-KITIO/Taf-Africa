@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { createCheckout, GenukaError, getCheckout, isGenukaConfigured, type GenukaCheckout } from "@/lib/genuka";
+import { planPriceEur, toFcfa } from "@/lib/money";
 import { APP_URL } from "@/lib/site";
 import type { PaidPlanCode } from "@/lib/types";
 import { activateSubscription } from "./billing";
@@ -20,7 +21,8 @@ type StartResult = { ok: true; url: string } | { ok: false; message: string };
 
 /** Une page Genuka expire au bout de 15 minutes : on réutilise une page encore ouverte au lieu d'en créer une autre. */
 const REUSE_WINDOW_MS = 12 * 60 * 1000;
-const PAYABLE_CURRENCIES = new Set(["XAF", "XOF"]);
+/** Devises qu'on sait convertir en FCFA pour Genuka : l'euro (parité fixe) et le FCFA lui-même. */
+const PAYABLE_CURRENCIES = new Set(["EUR", "XAF", "XOF"]);
 
 function returnUrl(paymentId: string) {
   return `${APP_URL}/paiement/retour?id=${paymentId}`;
@@ -87,7 +89,8 @@ export async function startSubscriptionPayment(
       planId: plan.id,
       kind: "subscription",
       provider: "genuka",
-      amount: plan.priceXaf,
+      // Genuka encaisse en FCFA : le prix en euros est converti à la parité fixe.
+      amount: toFcfa(planPriceEur(plan), "EUR"),
       currency: "XAF",
       status: "pending",
     })
@@ -109,7 +112,7 @@ export async function startCommissionPayment(
   if (!commission) return { ok: false, message: "Commission introuvable." };
   if (commission.status !== "due") return { ok: false, message: "Cette commission n'est plus à régler." };
   if (!PAYABLE_CURRENCIES.has(commission.currency)) {
-    return { ok: false, message: "Le paiement en ligne accepte seulement le FCFA. Contactez l'équipe Taf Africa pour régler cette commission." };
+    return { ok: false, message: "Cette devise ne peut pas être payée en ligne. Contactez l'équipe Taf Africa pour régler cette commission." };
   }
 
   const open = await recentOpenPayment(and(eq(s.payments.userId, user.id), eq(s.payments.commissionId, commission.id)));
@@ -123,8 +126,8 @@ export async function startCommissionPayment(
       quoteId: commission.quoteId,
       kind: "commission",
       provider: "genuka",
-      amount: commission.amount,
-      currency: commission.currency,
+      amount: toFcfa(commission.amount, commission.currency),
+      currency: commission.currency === "XOF" ? "XOF" : "XAF",
       status: "pending",
     })
     .returning();

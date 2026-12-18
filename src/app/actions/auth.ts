@@ -49,6 +49,7 @@ export async function registerAction(_state: ActionResult, formData: FormData): 
     email: formData.get("email"),
     password: formData.get("password"),
     role: formData.get("role"),
+    country: formData.get("country"),
     referralCode: formData.get("referralCode") ?? undefined,
   });
   if (!parsed.success) {
@@ -56,7 +57,7 @@ export async function registerAction(_state: ActionResult, formData: FormData): 
   }
   // Le rôle passe par un cookie lu côté serveur à la création du compte, jamais par le corps de la requête.
   const requestHeaders = new Headers(await headers());
-  const intent = encodeSignupIntent({ role: parsed.data.role, ref: parsed.data.referralCode });
+  const intent = encodeSignupIntent({ role: parsed.data.role, ref: parsed.data.referralCode, country: parsed.data.country });
   const cookie = requestHeaders.get("cookie");
   requestHeaders.set("cookie", `${cookie ? `${cookie}; ` : ""}${SIGNUP_COOKIE}=${intent}`);
   try {

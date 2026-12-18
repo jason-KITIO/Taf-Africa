@@ -84,7 +84,7 @@ export async function createProject(input: {
         description: input.description.trim(),
         budgetMin: input.budgetMin,
         budgetMax: input.budgetMax,
-        currency: "XAF",
+        currency: "EUR",
         deadlineDays: input.deadlineDays,
         status: "open",
         maxQuotes: 10,

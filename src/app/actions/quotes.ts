@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
-import { acceptQuote, markQuoteStudied, submitQuote } from "@/lib/data";
+import { acceptQuote, getMissionContacts, markQuoteStudied, submitQuote } from "@/lib/data";
+import { sendMissionContactEmails } from "@/lib/email";
 import type { ActionResult } from "@/lib/types";
 import { fieldErrors, quoteSchema } from "@/lib/validators";
 
@@ -41,7 +42,17 @@ export async function markQuoteStudiedAction(formData: FormData) {
 
 export async function acceptQuoteAction(formData: FormData) {
   const user = await requireRole("client");
-  await acceptQuote(user.id, String(formData.get("quoteId") ?? ""));
+  const quoteId = String(formData.get("quoteId") ?? "");
+  const result = await acceptQuote(user.id, quoteId);
+  if (result.ok) {
+    // Mise en relation : chacun reçoit les coordonnées de l'autre. Un échec d'envoi n'annule pas l'acceptation.
+    try {
+      const contacts = await getMissionContacts(quoteId);
+      if (contacts) await sendMissionContactEmails(contacts);
+    } catch (error) {
+      console.error("[offre acceptée] e-mails de coordonnées non envoyés :", error instanceof Error ? error.message : error);
+    }
+  }
   revalidatePath("/offres");
   revalidatePath("/projets");
 }

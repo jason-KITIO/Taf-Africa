@@ -3,12 +3,12 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import {
   adjustCreditsAction,
   moderateProjectAction,
-  renewSubscriptionsAction,
+  expireSubscriptionsAction,
   resolveReportAction,
   toggleBanAction,
 } from "@/app/actions/admin";
 import { resolveDisputeAction, setCommissionStatusAction, verifyProfileAction } from "@/app/actions/v2";
-import { AdminClientForm, AdminProjectForm } from "@/components/admin-forms";
+import { AdminClientForm, AdminImportForm, AdminProjectForm } from "@/components/admin-forms";
 import { Avatar, Card, EmptyState, Stat, StatusPill } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import {
@@ -26,6 +26,7 @@ import {
   getUsersByIds,
 } from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
+import { projectState } from "@/lib/project-status";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +105,23 @@ async function CreationSection() {
           <AdminProjectForm clients={clients} categories={categories} />
         </div>
       </Card>
+      <Card className="lg:col-span-2">
+        <h2 className="text-base font-medium text-ink">Importer des clients et des projets</h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
+          Un fichier CSV (Excel : « Enregistrer sous », CSV séparateur point-virgule). Une ligne par projet avec son
+          client ; une ligne sans titre de projet crée seulement le client. Budgets en euros. Les clients importés
+          choisissent leur mot de passe avec « Mot de passe oublié ». Relancer le même fichier ne crée pas de doublon.
+        </p>
+        <p className="mt-2 text-sm">
+          <a href="/modeles/import-clients-projets.csv" download className="font-medium text-accent-deep hover:underline">
+            Télécharger le modèle
+          </a>
+          <span className="text-muted"> · Catégories acceptées : {categories.map((category) => category.slug).join(", ")}</span>
+        </p>
+        <div className="mt-4 max-w-xl">
+          <AdminImportForm />
+        </div>
+      </Card>
     </div>
   );
 }
@@ -172,7 +190,7 @@ async function ProjectsSection() {
                 Publié le {formatDate(project.publishedAt)} · {project.quotesCount} offres · {project.viewsCount} vues
               </p>
             </div>
-            <StatusPill tone={project.status === "open" ? "success" : "neutral"}>{project.status}</StatusPill>
+            <StatusPill tone={projectState(project).tone}>{projectState(project).label}</StatusPill>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
             <form action={moderateProjectAction}>
@@ -343,8 +361,8 @@ async function CommissionsSection() {
   return (
     <div className="space-y-3">
       <p className="text-base text-ink-soft">
-        {due.length} commission{due.length > 1 ? "s" : ""} à régler, {formatMoney(dueTotal, "XAF")} au total.
-        Le règlement en ligne n&apos;est pas encore branché : marquez une commission réglée quand le freelance a payé.
+        {due.length} commission{due.length > 1 ? "s" : ""} à régler, {formatMoney(dueTotal, due[0]?.currency ?? "EUR")} au total.
+        Le freelance règle en ligne depuis ses factures. Marquez une commission réglée seulement s&apos;il a payé autrement.
       </p>
       {commissions.map((commission) => {
         const project = commissionProjects.get(commission.projectId);
@@ -414,12 +432,12 @@ async function PaymentsSection() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-medium text-ink">Renouvellements de 30 jours</h2>
-            <p className="mt-1 text-sm text-muted">Crédite les comptes dont la période est terminée.</p>
+            <h2 className="text-base font-medium text-ink">Fins de formule</h2>
+            <p className="mt-1 text-sm text-muted">Termine les formules arrivées à échéance sans nouveau paiement. La tâche quotidienne le fait déjà à 6 h.</p>
           </div>
-          <form action={renewSubscriptionsAction}>
+          <form action={expireSubscriptionsAction}>
             <button type="submit" className="rounded-ctl bg-accent-strong px-4 py-2 text-sm font-medium text-paper press">
-              Lancer le renouvellement
+              Traiter les fins de formule
             </button>
           </form>
         </div>

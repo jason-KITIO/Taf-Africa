@@ -91,7 +91,7 @@ export async function DashboardShell({
   children: React.ReactNode;
 }) {
   const me = user.role === "freelance" ? await getCurrentUser() : null;
-  const credits = me ? getCreditBalance(me.id) : null;
+  const credits = me ? await getCreditBalance(me.id) : null;
   const groups = [work[user.role], account[user.role]];
 
   return (

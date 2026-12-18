@@ -19,6 +19,7 @@ import {
   incrementProjectViews,
 } from "@/lib/data";
 import { formatDate, formatMoney } from "@/lib/format";
+import { projectState } from "@/lib/project-status";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,7 @@ export default async function ProjectDetailPage({
   // Les coordonnées du client se débloquent avec une formule freelance payante.
   const revealClient = Boolean(user && (user.role === "admin" || (isFreelance && viewerPlan?.canSeeClient)));
   const myQuote = myQuotes.find((quote) => quote.projectId === project.id);
+  const state = projectState(project);
 
   return (
     <SiteFrame>
@@ -76,9 +78,7 @@ export default async function ProjectDetailPage({
         <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusPill tone={project.status === "open" ? "success" : "neutral"}>
-                {project.status === "open" ? "Ouvert aux offres" : project.status}
-              </StatusPill>
+              <StatusPill tone={state.tone}>{state.label}</StatusPill>
               <span className="text-sm text-muted">Publié le {formatDate(project.publishedAt)}</span>
               <span className="text-sm text-muted">· {project.viewsCount} vues</span>
             </div>
@@ -100,7 +100,9 @@ export default async function ProjectDetailPage({
               </Card>
               <Card className="p-4">
                 <p className="text-[13px] font-medium text-muted">Offres reçues</p>
-                <p className="tnum mt-1 text-lg font-display font-normal text-ink">{project.quotesCount}</p>
+                <p className="tnum mt-1 text-lg font-display font-normal text-ink">
+                  {project.quotesCount} / {project.maxQuotes}
+                </p>
               </Card>
             </div>
 
@@ -141,7 +143,10 @@ export default async function ProjectDetailPage({
                     <Link href={`/freelances/${entry.profile.slug}`} className="mt-3 block font-medium text-ink hover:text-accent-deep">
                       {entry.name}
                     </Link>
-                    <p className="mt-1 text-sm text-muted">{entry.profile.title || "Freelance"}</p>
+                    <p className="mt-1 text-sm text-muted">
+                      {entry.profile.title || "Freelance"}
+                      {entry.profile.country ? ` · ${entry.profile.country}` : ""}
+                    </p>
                     <p className="mt-2 text-xs text-muted">{entry.reason}{entry.reviewCount ? ` · ${entry.rating}/5` : ""}</p>
                   </Card>
                 ))}
@@ -156,13 +161,15 @@ export default async function ProjectDetailPage({
                   <div>
                     <p className="font-medium text-ink">{client?.name ?? "Client Taf Africa"}</p>
                     <p className="text-sm text-muted">
-                      {revealClient ? `${clientProfile?.companyName || "Client"} · ${clientProfile?.city || "Afrique"}` : "Profil masqué"}
+                      {revealClient
+                        ? `${clientProfile?.companyName || "Client"} · ${[clientProfile?.city, clientProfile?.country].filter(Boolean).join(", ") || "Afrique"}`
+                        : `Pays : ${clientProfile?.country || "non renseigné"} · profil masqué`}
                     </p>
                   </div>
                 </div>
                 {revealClient ? (
                   <p className="mt-4 text-sm text-ink-soft">
-                    {clientProfile?.country || "Afrique francophone"} · {clientProfile?.phone || "Contact via la messagerie"}
+                    {clientProfile?.phone || "Téléphone transmis par e-mail quand une offre est acceptée"}
                   </p>
                 ) : (
                   <div className="mt-4 rounded-panel bg-sand/60 px-4 py-3 text-sm text-muted">
@@ -194,7 +201,11 @@ export default async function ProjectDetailPage({
               ) : user.role === "client" ? (
                 <>
                   <h2 className="text-lg font-medium text-ink">Votre annonce</h2>
-                  <p className="mt-2 text-sm text-muted">Vous recevez les offres dans votre espace client.</p>
+                  <p className="mt-2 text-sm text-muted">
+                    {project.status === "open" && !state.acceptsQuotes
+                      ? `Vous avez reçu les ${project.maxQuotes} offres possibles. Choisissez celle qui vous convient pour attribuer le projet.`
+                      : "Vous recevez les offres dans votre espace client."}
+                  </p>
                   <ButtonLink href="/offres" className="mt-4 w-full">Voir les offres reçues</ButtonLink>
                 </>
               ) : user.role === "admin" ? (
@@ -212,8 +223,16 @@ export default async function ProjectDetailPage({
                     <ButtonLink href={`/messagerie/${conversation.id}`} className="mt-4 w-full">Ouvrir la conversation</ButtonLink>
                   ) : null}
                 </>
-              ) : project.status !== "open" ? (
-                <p className="text-sm text-muted">Ce projet n&apos;accepte plus d&apos;offres.</p>
+              ) : !state.acceptsQuotes ? (
+                <>
+                  <h2 className="text-lg font-medium text-ink">{state.label}</h2>
+                  <p className="mt-2 text-sm text-muted">
+                    {project.status === "open"
+                      ? `Ce projet a reçu ses ${project.maxQuotes} offres. Le client choisit maintenant son freelance.`
+                      : "Ce projet n'accepte plus d'offres."}
+                  </p>
+                  <ButtonLink href="/projets" variant="secondary" className="mt-4 w-full">Voir d&apos;autres projets</ButtonLink>
+                </>
               ) : (
                 <QuoteForm projectId={project.id} credits={credits} premiumCount={premiumCount} />
               )}

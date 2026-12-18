@@ -6,6 +6,7 @@ import { Avatar, Card, StatusPill } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import {
   getConversationById,
+  getCountriesByUserIds,
   getMessagesForConversation,
   getProjectById,
   getUsersByIds,
@@ -32,6 +33,7 @@ export default async function ConversationPage({
     getMessagesForConversation(conversation.id),
     getUsersByIds([conversation.clientId, conversation.freelanceId]),
   ]);
+  const countries = await getCountriesByUserIds([conversation.clientId, conversation.freelanceId]);
   const otherId = conversation.clientId === user.id ? conversation.freelanceId : conversation.clientId;
   const other = users.get(otherId);
 
@@ -40,7 +42,11 @@ export default async function ConversationPage({
       user={{ name: user.name, role: user.role }}
       active="/messagerie"
       title={other?.name ?? "Conversation"}
-      description={project?.title ?? "Projet"}
+      description={[
+        project?.title ?? "Projet",
+        `Client : ${countries.get(conversation.clientId) ?? "pays non renseigné"}`,
+        `Freelance : ${countries.get(conversation.freelanceId) ?? "pays non renseigné"}`,
+      ].join(" · ")}
     >
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Link href="/messagerie" className="text-sm font-medium text-muted hover:text-accent-deep">

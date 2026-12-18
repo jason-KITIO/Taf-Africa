@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isKnownCountry } from "@/lib/countries";
 
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
@@ -25,6 +26,7 @@ export const registerSchema = z.object({
   email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
   password: z.string().min(8, "Utilisez au moins 8 caractères."),
   role: z.enum(["client", "freelance"]),
+  country: z.string().refine(isKnownCountry, "Choisissez votre pays."),
   referralCode: z.string().trim().max(40).optional(),
 });
 
@@ -70,7 +72,7 @@ export const adminProjectSchema = projectSchema.extend({
 });
 
 export const quoteSchema = z.object({
-  price: z.coerce.number().int().min(1000, "Indiquez un prix réaliste."),
+  price: z.coerce.number().int().min(10, "Indiquez un prix réaliste, en euros."),
   deliveryDays: z.coerce.number().int().min(1).max(365),
   message: z.string().trim().min(20, "Présentez votre offre en au moins 20 caractères."),
   type: z.enum(["simple", "premium"]),
