@@ -30,6 +30,9 @@ export const IMPORT_COLUMNS = [
   "competences",
 ] as const;
 
+/** Colonnes facultatives : date de création (AAAA-MM-JJ) du client et du projet, pour reprendre un historique. */
+export const IMPORT_OPTIONAL_COLUMNS = ["client_date_creation", "projet_date_creation"] as const;
+
 const MAX_ROWS = 500;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -42,7 +45,19 @@ export interface ImportReport {
   errors: string[];
 }
 
-type Row = Record<(typeof IMPORT_COLUMNS)[number], string>;
+type Row = Record<(typeof IMPORT_COLUMNS)[number] | (typeof IMPORT_OPTIONAL_COLUMNS)[number], string>;
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Date de création lue dans le fichier : vide = maintenant ; sinon AAAA-MM-JJ, ni future ni avant 2000. */
+function parseCreationDate(value: string): Date | null | "invalid" {
+  if (!value) return null;
+  if (!ISO_DAY.test(value)) return "invalid";
+  const date = new Date(`${value}T09:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) return "invalid";
+  if (date.getTime() > Date.now() || date.getUTCFullYear() < 2000) return "invalid";
+  return date;
+}
 
 function normalize(value: string) {
   return value
@@ -53,7 +68,7 @@ function normalize(value: string) {
     .trim();
 }
 
-async function createImportedClient(row: Row) {
+async function createImportedClient(row: Row, createdAt: Date | null) {
   const ctx = await auth.$context;
   const user = await ctx.internalAdapter.createUser(
     { name: row.client_nom.trim(), email: row.client_email.trim().toLowerCase(), emailVerified: false },
@@ -76,6 +91,10 @@ async function createImportedClient(row: Row) {
       phone: row.client_telephone.trim() || null,
     })
     .where(eq(s.clientProfiles.userId, user.id));
+  if (createdAt) {
+    await db.update(s.user).set({ createdAt }).where(eq(s.user.id, user.id));
+    await db.update(s.clientProfiles).set({ createdAt }).where(eq(s.clientProfiles.userId, user.id));
+  }
   return user.id;
 }
 
@@ -107,11 +126,20 @@ export async function importClientsAndProjects(text: string, options: { dryRun: 
 
   const rows: { line: number; row: Row }[] = table.slice(1).map((cells, index) => ({
     line: index + 2,
-    row: Object.fromEntries(IMPORT_COLUMNS.map((column) => [column, (cells[header.indexOf(column)] ?? "").trim()])) as Row,
+    row: Object.fromEntries([...IMPORT_COLUMNS, ...IMPORT_OPTIONAL_COLUMNS].map((column) => [column, (cells[header.indexOf(column)] ?? "").trim()])) as Row,
   }));
 
   // 1. Vérification de toutes les lignes avant d'écrire quoi que ce soit.
-  const valid: { line: number; row: Row; categorySlug?: string; budgetMin?: number; budgetMax?: number; deadline?: number }[] = [];
+  const valid: {
+    line: number;
+    row: Row;
+    categorySlug?: string;
+    budgetMin?: number;
+    budgetMax?: number;
+    deadline?: number;
+    clientCreatedAt: Date | null;
+    projectCreatedAt: Date | null;
+  }[] = [];
   for (const { line, row } of rows) {
     const problems: string[] = [];
     if (row.client_nom.length < 2) problems.push("nom du client manquant");
@@ -119,6 +147,15 @@ export async function importClientsAndProjects(text: string, options: { dryRun: 
     const country = countryBy.get(normalize(row.client_pays));
     if (!country) problems.push(`pays « ${row.client_pays || "vide"} » inconnu`);
     else row.client_pays = country;
+
+    const clientCreatedAt = parseCreationDate(row.client_date_creation);
+    if (clientCreatedAt === "invalid") problems.push("date de création du client invalide (AAAA-MM-JJ, pas dans le futur)");
+    let projectCreatedAt = parseCreationDate(row.projet_date_creation);
+    if (projectCreatedAt === "invalid") problems.push("date de création du projet invalide (AAAA-MM-JJ, pas dans le futur)");
+    else if (projectCreatedAt && clientCreatedAt instanceof Date && projectCreatedAt < clientCreatedAt) {
+      problems.push("le projet ne peut pas être créé avant son client");
+    }
+    if (!row.projet_titre) projectCreatedAt = null;
 
     let categorySlug: string | undefined;
     let budgetMin: number | undefined;
@@ -138,7 +175,17 @@ export async function importClientsAndProjects(text: string, options: { dryRun: 
       if (!Number.isInteger(deadline) || deadline < 1 || deadline > 365) problems.push("délai invalide (1 à 365 jours)");
     }
     if (problems.length) report.errors.push(`Ligne ${line} : ${problems.join(", ")}.`);
-    else valid.push({ line, row, categorySlug, budgetMin: Math.round(budgetMin ?? 0), budgetMax: Math.round(budgetMax ?? 0), deadline });
+    else
+      valid.push({
+        line,
+        row,
+        categorySlug,
+        budgetMin: Math.round(budgetMin ?? 0),
+        budgetMax: Math.round(budgetMax ?? 0),
+        deadline,
+        clientCreatedAt: clientCreatedAt as Date | null,
+        projectCreatedAt: projectCreatedAt as Date | null,
+      });
   }
 
   // 2. Écriture (ou simulation) des lignes valides.
@@ -158,7 +205,7 @@ export async function importClientsAndProjects(text: string, options: { dryRun: 
           clientIds.set(email, existing.id);
         } else {
           report.clientsCreated += 1;
-          clientIds.set(email, options.dryRun ? `nouveau:${email}` : await createImportedClient(item.row));
+          clientIds.set(email, options.dryRun ? `nouveau:${email}` : await createImportedClient(item.row, item.clientCreatedAt));
         }
       }
       const clientId = clientIds.get(email);
@@ -176,7 +223,7 @@ export async function importClientsAndProjects(text: string, options: { dryRun: 
         continue;
       }
       if (!options.dryRun) {
-        await createProject({
+        const project = await createProject({
           clientId,
           title: item.row.projet_titre,
           description: item.row.projet_description,
@@ -187,6 +234,12 @@ export async function importClientsAndProjects(text: string, options: { dryRun: 
           skills: item.row.competences.split(/[|,]/).map((skill) => skill.trim()).filter(Boolean).slice(0, 12),
           attachments: [],
         });
+        if (project && item.projectCreatedAt) {
+          await db
+            .update(s.projects)
+            .set({ createdAt: item.projectCreatedAt, publishedAt: item.projectCreatedAt })
+            .where(eq(s.projects.id, project.id));
+        }
       }
       report.projectsCreated += 1;
     } catch (error) {

@@ -110,7 +110,7 @@ async function CreationSection() {
         <p className="mt-1 max-w-3xl text-sm text-muted">
           Un fichier CSV (Excel : « Enregistrer sous », CSV séparateur point-virgule). Une ligne par projet avec son
           client ; une ligne sans titre de projet crée seulement le client. Budgets en euros. Les clients importés
-          choisissent leur mot de passe avec « Mot de passe oublié ». Relancer le même fichier ne crée pas de doublon.
+          choisissent leur mot de passe avec « Mot de passe oublié ». Relancer le même fichier ne crée pas de doublon. Les colonnes client_date_creation et projet_date_creation (AAAA-MM-JJ) sont facultatives : vides, la date du jour est prise.
         </p>
         <p className="mt-2 text-sm">
           <a href="/modeles/import-clients-projets.csv" download className="font-medium text-accent-deep hover:underline">
