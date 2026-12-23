@@ -1,6 +1,9 @@
 export const SITE_URL = "https://taf-africa.com";
 export const SITE_NAME = "Taf Africa";
 
+/** Invitation au serveur Discord de la communauté. */
+export const DISCORD_URL = "https://discord.gg/ZjcFBy5pw";
+
 /** Image de partage (1200x630). Les pages qui définissent leur propre openGraph la reprennent explicitement. */
 export const SHARE_IMAGE = {
   url: "/og.png",
